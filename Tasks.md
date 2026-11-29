@@ -24,14 +24,14 @@
 > **Exit criteria:** `npm run lint && npm run build` pass; three Supabase clients compile; env vars wired.
 
 ### 1.1 Environment + Next 16 conventions
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Verify Node ≥ 20, npm, Git; confirm the scaffold runs; read the essentials in `node_modules/next/dist/docs/` (proxy, server components, server actions) and note the Next 16 `proxy.ts` convention.
 - **Result:** Confirmed dev environment + Next 16 conventions noted in the first PR description.
 - **Depends on:** —
 - **AC:** ☐ `npm run dev` starts cleanly ☐ `npm run lint` passes on the scaffold ☐ Next 16 `proxy.ts` (not `middleware.ts`) convention recorded ☐ `tsconfig.json` strict settings intact
 
 ### 1.2 Tailwind 4 + shadcn/ui setup
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Confirm Tailwind 4 (CSS-first config) in `app/globals.css`; run `npx shadcn add` for the primitives needed later (button, input, label, card, dialog, dropdown-menu, table, tabs, badge, skeleton, select, textarea, checkbox, switch, avatar, separator, sheet, tooltip, sonner).
 - **Result:** `components/ui/*` populated with owned primitives; token insertion point identified.
 - **Depends on:** 1.1
@@ -59,7 +59,7 @@
 - **AC:** ☐ `.env.local` gitignored (check `git status`) ☐ `.env.example` committed with placeholders only ☐ Secret key has **no** `NEXT_PUBLIC_` prefix
 
 ### 1.6 Supabase clients
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Create `lib/supabase/server.ts`, `lib/supabase/client.ts`, `lib/supabase/service.ts` (`import 'server-only'` guard on the service client).
 - **Result:** Three typed clients available in their correct contexts.
 - **Depends on:** 1.5
