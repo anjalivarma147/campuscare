@@ -45,7 +45,7 @@
 - **AC:** ☐ `git status` clean after push ☐ `.env*` ignored ☐ No secrets in history
 
 ### 1.4 Supabase project + CLI
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Create the Supabase project (dashboard), note project ref + keys, install/link the Supabase CLI, create `supabase/config.toml`.
 - **Result:** Hosted project + linked CLI.
 - **Depends on:** — (parallel with 1.1–1.3)
