@@ -38,7 +38,7 @@
 - **AC:** ☐ Tailwind utilities render ☐ Primitives compile ☐ No new dependencies beyond shadcn's declared peers ☐ `cn` helper available
 
 ### 1.3 GitHub repository
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Initialize git (if needed), create the GitHub repo, push the scaffold on `main`.
 - **Result:** Remote repo with a clean initial commit.
 - **Depends on:** 1.1
@@ -52,7 +52,7 @@
 - **AC:** ☐ `supabase --version` works ☐ Project dashboard reachable ☐ CLI linked
 
 ### 1.5 Environment variables
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Create `.env.local` + `.env.example` with exactly the three variables from `Architecture.md` §17; verify `.gitignore` covers `.env*`.
 - **Result:** Local credentials in place.
 - **Depends on:** 1.4
