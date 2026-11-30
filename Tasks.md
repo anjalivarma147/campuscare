@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Not started — **no task is complete** |
+| **Status** | In progress — Wave 1 complete; Wave 2 underway (2.1–2.3 done) |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -77,25 +77,25 @@
 ## Track A — Design system (UI)
 
 ### 2.1 Global style tokens
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Port `Design.md` §3–8 (colors, type, spacing, radius, shadows) into `app/globals.css` CSS variables + Tailwind 4 `@theme` mapping; wire Geist Sans + Geist Mono via `next/font`.
 - **Result:** Design-token vocabulary usable as utilities.
 - **Depends on:** Wave 1
-- **AC:** ☐ All tokens from `Design.md` exist as variables ☐ No hard-coded hex outside tokens ☐ Fonts load without layout shift
+- **AC:** ☑ All tokens from `Design.md` exist as variables ☑ No hard-coded hex outside tokens ☑ Fonts load without layout shift
 
 ### 2.2 shadcn primitives restyle
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Align shadcn primitives to `Design.md` §9–11 (buttons, inputs, dialogs, badges) — restyled once at component level, never per page.
 - **Result:** `components/ui/*` matches the spec's variants/sizes.
 - **Depends on:** 2.1
-- **AC:** ☐ Only specified variants exist ☐ Focus rings visible everywhere ☐ Text contrast ≥ 4.5:1
+- **AC:** ☑ Only specified variants exist ☑ Focus rings visible everywhere ☑ Text contrast ≥ 4.5:1
 
 ### 2.3 Domain components
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Build `StatusBadge`, `PriorityBadge`, `StatStrip`, `PageHeader`, `EmptyState`, `ErrorState`, skeletons, `StatusTimeline`, `Breadcrumbs` from `Design.md` §25 — status colors sourced from `lib/constants.ts`.
 - **Result:** Reusable domain component set.
 - **Depends on:** 2.2
-- **AC:** ☐ Loading/empty/error states included where applicable ☐ Status colors come from one source ☐ Each matches its `Design.md` spec
+- **AC:** ☑ Loading/empty/error states included where applicable ☑ Status colors come from one source ☑ Each matches its `Design.md` spec
 
 ### 2.4 App shell
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
