@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { connection } from "next/server"
 import { Inbox } from "lucide-react"
 
 import { EmptyState } from "@/components/layout/empty-state"
@@ -10,6 +11,7 @@ export const instant = false
 
 /** Wave 2 shell target — Wave 3 adds the stat strip, charts and queue. */
 export default async function AdminDashboardPage() {
+  await connection()
   await requireAdmin()
 
   return (

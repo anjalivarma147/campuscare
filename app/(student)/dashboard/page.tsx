@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { connection } from "next/server"
 import Link from "next/link"
 import { Inbox } from "lucide-react"
 
@@ -12,6 +13,7 @@ export const instant = false
 
 /** Wave 2 shell target — Wave 3 replaces the empty state with live queries. */
 export default async function DashboardPage() {
+  await connection()
   const user = await requireUser()
   const firstName = user.fullName.split(" ")[0]
 

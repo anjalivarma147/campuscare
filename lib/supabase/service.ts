@@ -2,6 +2,8 @@ import "server-only";
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
+import type { Database } from "@/types/database";
+
 /**
  * Service-role Supabase client — BYPASSES ROW LEVEL SECURITY.
  *
@@ -25,7 +27,7 @@ export function createServiceClient() {
     );
   }
 
-  return createSupabaseClient(url, secretKey, {
+  return createSupabaseClient<Database>(url, secretKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
