@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusCare
 
-## Getting Started
+Student Complaint Management System. Exactly two roles: **Student** and **Admin** — no staff/faculty accounts, no role selector in the UI.
 
-First, run the development server:
+## Documentation
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+[`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) · [`Tasks.md`](./Tasks.md) · [`PLAN.md`](./PLAN.md) (superseded draft)
+
+## Stack
+
+Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · Tailwind 4 · shadcn/ui (Base UI) · Supabase Auth + Postgres + RLS + Storage + Realtime · Zod + react-hook-form · Recharts · date-fns. Supabase is the only backend.
+
+## Local setup
+
+1. Install Node ≥ 20, npm, Git and the Supabase CLI.
+2. `npm install`
+3. `cp .env.example .env.local` and fill in:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_SECRET_KEY` — **server only**, never `NEXT_PUBLIC_`
+4. `supabase link --project-ref <project-ref>` for the hosted project, or `supabase start` for a local stack.
+5. `npm run dev` → <http://localhost:3000>
+
+## Database
+
+Migrations live in `supabase/migrations/` (`00001`–`00008`: extensions, schema, triggers, RLS, storage/realtime, category seed, grants, consolidated UPDATE policy).
+
+- Apply to the linked project: `supabase db push --remote` (the hosted project asks for confirmation; review the SQL first).
+- Check advisories: `supabase db advisors --remote`.
+- All 7 tables have RLS. `complaint_history` and `feedback` are append-only for every app role; complaints are never hard-deleted; categories are soft-deleted.
+- `00007_grants.sql` is required: CLI-applied migrations do not inherit dashboard default GRANTs, so without it every query fails with `permission denied for table profiles`.
+- The `attachments` bucket is private; files are read through short-lived signed URLs. `notifications` is in the Realtime publication.
+
+## Creating the first admin (one-time)
+
+Registration always creates `student` — a database trigger sets the role, so no client input can influence it. Promote an account **once**, in the Supabase SQL Editor (as `postgres`):
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = 'you@college.edu');
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then sign out and sign in again: admins land on `/admin`, students on `/dashboard`. There is no code path, form or API that creates an admin. Do not commit admin credentials to code, docs or env files.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Email confirmation limitation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The linked Supabase project has email confirmation enabled and no custom SMTP yet. Supabase's built-in email quota can be exhausted (`over_email_send_rate_limit`), which makes new sign-ups fail with “Could not create the account. Try a different email.” Configure SMTP in project settings before production (Wave 5). When confirmation is required, registration returns “Account created. Confirm your email, then sign in to continue.”
 
-## Learn More
+One advisor warning remains: **Leaked Password Protection Disabled** — an Auth setting to enable in the dashboard during production configuration.
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build (lint + types + prerender) |
+| `npm start` | Serve the production build |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Security model
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`lib/dal.ts` verifies the session with Supabase on every request and reads the role from `profiles`; `proxy.ts` only performs optimistic cookie redirects, never authorization. RLS is the enforcement layer for all data access. `lib/supabase/service.ts` is marked `server-only` and is used only where RLS deliberately blocks a server operation.

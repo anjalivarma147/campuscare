@@ -1,21 +1,32 @@
 "use client"
 
+import { startTransition, useActionState } from "react"
 import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
+import { loginAction } from "@/lib/actions/auth"
+import {
+  INITIAL_AUTH_STATE,
+  loginSchema,
+  type LoginValues,
+} from "@/lib/validators/auth"
+import { ErrorBanner } from "@/components/layout/error-state"
 import { FieldError } from "@/components/layout/field-error"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { loginSchema, type LoginValues } from "@/lib/validators/auth"
 
 /**
  * Design.md §26.1 — login: email + password, one primary action, no role
- * selector (both roles use this page). Client Zod validation is live here;
- * task 2.12 replaces the disabled submit with the login Server Action.
+ * selector (both roles use this page). Client Zod validation runs on blur;
+ * the Server Action re-parses the same schema and performs the real login.
  */
 export function LoginForm() {
+  const [state, action, isPending] = useActionState(
+    loginAction,
+    INITIAL_AUTH_STATE
+  )
   const {
     register,
     handleSubmit,
@@ -23,6 +34,13 @@ export function LoginForm() {
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     mode: "onBlur",
+  })
+
+  const onSubmit = handleSubmit((values) => {
+    const formData = new FormData()
+    formData.set("email", values.email)
+    formData.set("password", values.password)
+    startTransition(() => action(formData))
   })
 
   return (
@@ -34,13 +52,12 @@ export function LoginForm() {
         </p>
       </div>
 
-      <form
-        noValidate
-        className="flex flex-col gap-5"
-        onSubmit={handleSubmit(() => {
-          /* wired in 2.12 */
-        })}
-      >
+      <form noValidate className="flex flex-col gap-5" onSubmit={onSubmit}>
+        {state.error ? <ErrorBanner>{state.error}</ErrorBanner> : null}
+        {state.message ? (
+          <p className="text-body text-ink-500">{state.message}</p>
+        ) : null}
+
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -48,11 +65,15 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             className="h-11"
-            aria-invalid={errors.email ? true : undefined}
-            aria-describedby={errors.email ? "email-error" : undefined}
+            aria-invalid={errors.email || state.fieldErrors?.email ? true : undefined}
+            aria-describedby={
+              errors.email || state.fieldErrors?.email ? "email-error" : undefined
+            }
             {...register("email")}
           />
-          <FieldError id="email-error">{errors.email?.message}</FieldError>
+          <FieldError id="email-error">
+            {errors.email?.message ?? state.fieldErrors?.email}
+          </FieldError>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -62,15 +83,29 @@ export function LoginForm() {
             type="password"
             autoComplete="current-password"
             className="h-11"
-            aria-invalid={errors.password ? true : undefined}
-            aria-describedby={errors.password ? "password-error" : undefined}
+            aria-invalid={
+              errors.password || state.fieldErrors?.password ? true : undefined
+            }
+            aria-describedby={
+              errors.password || state.fieldErrors?.password
+                ? "password-error"
+                : undefined
+            }
             {...register("password")}
           />
-          <FieldError id="password-error">{errors.password?.message}</FieldError>
+          <FieldError id="password-error">
+            {errors.password?.message ?? state.fieldErrors?.password}
+          </FieldError>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" disabled>
-          Sign in
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isPending}
+          aria-busy={isPending}
+        >
+          {isPending ? "Signing in…" : "Sign in"}
         </Button>
 
         <p className="text-meta text-ink-500">Admins use this same page.</p>
@@ -82,7 +117,12 @@ export function LoginForm() {
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
 
-      <Button variant="outline" size="lg" className="w-full" render={<Link href="/register" />}>
+      <Button
+        variant="outline"
+        size="lg"
+        className="w-full"
+        render={<Link href="/register" />}
+      >
         Create an account
       </Button>
     </div>

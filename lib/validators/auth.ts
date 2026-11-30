@@ -45,3 +45,12 @@ export const registerSchema = z
 
 export type LoginValues = z.infer<typeof loginSchema>
 export type RegisterValues = z.infer<typeof registerSchema>
+
+/** Shared state shape for useActionState on both auth forms. */
+export type AuthState = {
+  error?: string
+  message?: string
+  fieldErrors?: Record<string, string>
+}
+
+export const INITIAL_AUTH_STATE: AuthState = {}

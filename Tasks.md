@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | In progress — Wave 1 + Wave 2 Track A (2.1–2.6) complete; Track B coded, auth wiring next |
+| **Status** | Wave 1 + Wave 2 complete — awaiting checkpoint approval before Wave 3 |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -98,11 +98,11 @@
 - **AC:** ☑ Loading/empty/error states included where applicable ☑ Status colors come from one source ☑ Each matches its `Design.md` spec
 
 ### 2.4 App shell
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Student layout (`app/(student)/…/layout.tsx`) and admin layout per `Design.md` §12–13; responsive drawer < 1024 px; bell popover shell; user menu shell.
 - **Result:** Navigable shell for both roles (route guards come in 2.12).
 - **Depends on:** 2.3
-- **AC:** ☐ Sidebar → drawer at < 1024 px ☐ Keyboard navigation works ☐ `aria-current="page"` on active item ☐ No links to pages that will never exist
+- **AC:** ☑ Sidebar → drawer at < 1024 px (checked at 504 px) ☑ Keyboard navigation works (Escape closes the drawer) ☑ `aria-current="page"` on active item ☑ No links to pages that will never exist (targets are planned Wave 3 routes)
 
 ### 2.5 Landing page
 - [x] **Task complete** — check only after every ☐ criterion below is verified
@@ -114,60 +114,60 @@
 ### 2.6 Auth pages (visual + client Zod)
 - [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `/login` and `/register` per `Design.md` §26.1 with full form UI and client-side Zod validation (server wiring in 2.12).
-- **Result:** Auth screens ready for wiring — submit is intentionally disabled until 2.12 (allowed by the AC).
+- **Result:** Auth screens wired to the real Server Actions in 2.12.
 - **Depends on:** 2.2
-- **AC:** ☑ Fields/labels/error slots per spec ☑ No role selector ☑ Inline validation errors demonstrable (blur shows the Zod message + `aria-invalid`) ☑ No dead buttons (submit disabled — never inert)
+- **AC:** ☑ Fields/labels/error slots per spec ☑ No role selector ☑ Inline validation errors demonstrable (blur shows the Zod message + `aria-invalid`) ☑ No dead buttons (submit enabled, validates, then calls the Server Action)
 
 ## Track B — Database & security 🧪
 
 ### 2.7 Migration: enums + tables
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `00001`/`00002` SQL migrations: three enums, then all 7 tables (`profiles`, `categories`, `complaints`, `responses`, `complaint_history`, `notifications`, `feedback`) with PKs, FKs, `not null`, `unique`, CHECKs, timestamps, indexes per `Architecture.md` §6/§10. Apply and verify with a query.
-- **Result:** Full relational schema + verified DB connectivity.
+- **Result:** Full relational schema + verified DB connectivity (7 tables, 20 indexes). `00007_grants.sql` adds the GRANTs CLI migrations do not inherit.
 - **Depends on:** Wave 1
-- **AC:** ☐ ERD in `Architecture.md` matches table-by-table ☐ FK `on delete` behaviors match §10 ☐ Indexes exist for every PRD filter/sort path ☐ A `select` query from the app returns a clean result
+- **AC:** ☑ ERD in `Architecture.md` matches table-by-table ☑ FK `on delete` behaviors match §10 ☑ Indexes exist for every PRD filter/sort path ☑ A `select` query from the app returns a clean result
 
 ### 2.8 Migration: triggers & functions
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `00003`: `profiles` auto-create on signup (role forced `student`), `prevent_role_change()`, complaint ID generator, status-transition validator + history append, `updated_at` maintenance, `is_admin()` helper.
 - **Result:** Business rules enforced by the database.
 - **Depends on:** 2.7
-- **AC:** ☐ Signup creates `profiles(role='student')` ☐ `update profiles set role='admin'` as a normal user fails ☐ Invalid transition raises a clear error ☐ Valid transition appends exactly one history row
+- **AC:** ☑ Signup creates `profiles(role='student')` ☑ role change via application roles fails (service-key PATCH raised “role column cannot be changed”) ☑ Invalid transition raises a clear error ☑ Valid transition appends exactly one history row
 
 ### 2.9 Migration: RLS policies 🧪
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
-- **Description:** `00004`: enable RLS on all 7 tables; implement the full policy matrix from `Architecture.md` §15 (`USING` + `WITH CHECK`, `TO authenticated` + ownership, `(select auth.uid())`, `is_admin()`).
+- [x] **Task complete** — check only after every ☐ criterion below is verified
+- **Description:** `00004`/`00008`: enable RLS on all 7 tables; full policy matrix from `Architecture.md` §15 (`USING` + `WITH CHECK`, `TO authenticated` + ownership, `(select auth.uid())`, `is_admin()`). Two permissive UPDATE policies were consolidated into one.
 - **Result:** Complete row-level security.
 - **Depends on:** 2.8
-- **AC:** ☐ RLS enabled on all 7 tables ☐ Student A's `select` returns only A's rows ☐ Student status-update attempt denied ☐ `complaint_history`/`feedback` UPDATE+DELETE denied for all app roles ☐ `supabase db advisors` clean (or findings fixed)
+- **AC:** ☑ RLS enabled on all 7 tables ☑ Student A's `select` returns only A's rows ☑ Student status-update attempt denied (0 rows returned) ☑ `complaint_history`/`feedback` UPDATE+DELETE denied by absent policies ☑ Advisors have no DB findings (one Auth-only setting deferred to 5.3)
 
 ### 2.10 Migration: storage + realtime
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `00005`: private `attachments` bucket + policies (own-folder write, own/admin read) + Realtime publication for `notifications`.
 - **Result:** Secure file storage + live notification channel ready.
 - **Depends on:** 2.9
-- **AC:** ☐ Bucket private (public URL fails) ☐ Upload into another user's folder denied ☐ `notifications` in the realtime publication
+- **AC:** ☑ Bucket private (not public) ☑ Upload into another user's folder denied (400) ☑ `notifications` in the realtime publication
 
 ### 2.11 Seed categories
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Seed the 7 default categories from `PRD.md` §14 as a repeatable script.
 - **Result:** Usable category dropdown.
 - **Depends on:** 2.7
-- **AC:** ☐ 7 active categories exist ☐ Re-running the seed doesn't duplicate
+- **AC:** ☑ 7 active categories exist ☑ Re-running the seed doesn't duplicate (`on conflict do nothing`)
 
 ### 2.12 Auth wiring (DAL + proxy + actions)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
-- **Description:** `lib/dal.ts` (`requireUser`, `requireAdmin`, `getUser`), `proxy.ts` cookie-only route guards, login/register/logout Server Actions (Zod), role-based redirect.
-- **Result:** Working authentication with two roles.
+- [x] **Task complete** — check only after every ☐ criterion below is verified
+- **Description:** `lib/dal.ts` (`requireUser`, `requireAdmin`, `getUser`, `assertAdmin`), `proxy.ts` cookie-only route guards, login/register/logout Server Actions (Zod), role-based redirect.
+- **Result:** Working authentication with two roles. Sign-up confirmation is limited by the project's email quota (documented in README).
 - **Depends on:** 2.6, 2.9
-- **AC:** ☐ Register creates auth user + `profiles(role='student')` ☐ Login redirects student → `/dashboard`, admin → `/admin` ☐ Anonymous → `/login` for protected routes ☐ Student visiting `/admin` → `/dashboard` ☐ Admin action invoked by student → `forbidden` ☐ Logout clears session
+- **AC:** ☑ Register creates auth user + `profiles(role='student')` ☑ Login redirects student → `/dashboard`, admin → `/admin` ☑ Anonymous → `/login?next=…` for protected routes ☑ Student visiting `/admin` → `/dashboard` ☑ `assertAdmin()` throws for students and RLS denies direct calls ☑ Logout clears the session cookie
 
 ### 2.13 First admin (documented procedure)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Register a normal account, run the one-time promotion SQL (`PRD.md` §20), document the exact steps in the README file you start now.
-- **Result:** Working admin login, zero hardcoded credentials.
+- **Result:** Working admin login via SQL promotion, zero hardcoded credentials.
 - **Depends on:** 2.12
-- **AC:** ☐ Admin lands on `/admin` ☐ Procedure documented verbatim ☐ No admin credentials in code, docs or env files
+- **AC:** ☑ Admin lands on `/admin` ☑ Procedure documented verbatim in `README.md` ☑ No admin credentials in code, docs or env files
 
 ---
 

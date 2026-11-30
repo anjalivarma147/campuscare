@@ -1,0 +1,113 @@
+"use server"
+
+import { redirect } from "next/navigation"
+import { z } from "zod"
+
+import { createClient } from "@/lib/supabase/server"
+import {
+  loginSchema,
+  registerSchema,
+  type AuthState,
+} from "@/lib/validators/auth"
+
+/** First Zod message per field, so the banner and inline fields agree. */
+function fieldErrors(result: { error: z.ZodError }): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const issue of result.error.issues) {
+    const key = String(issue.path[0] ?? "form")
+    if (!errors[key]) errors[key] = issue.message
+  }
+  return errors
+}
+
+export async function loginAction(
+  _previous: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  })
+  if (!parsed.success) {
+    return {
+      error: "Fix the highlighted fields and try again.",
+      fieldErrors: fieldErrors(parsed),
+    }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email.trim().toLowerCase(),
+    password: parsed.data.password,
+  })
+
+  // One generic message for wrong email, wrong password and unknown accounts:
+  // the login page must not reveal which addresses are registered.
+  if (error) return { error: "Email or password is incorrect." }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, is_active")
+    .maybeSingle()
+
+  if (!profile?.is_active) {
+    await supabase.auth.signOut()
+    return {
+      error: "This account is inactive. Contact an administrator.",
+    }
+  }
+
+  redirect(profile.role === "admin" ? "/admin" : "/dashboard")
+}
+
+export async function registerAction(
+  _previous: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const parsed = registerSchema.safeParse({
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    rollNo: formData.get("rollNo") ?? "",
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  })
+  if (!parsed.success) {
+    return {
+      error: "Fix the highlighted fields and try again.",
+      fieldErrors: fieldErrors(parsed),
+    }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email.trim().toLowerCase(),
+    password: parsed.data.password,
+    options: {
+      // The signup trigger writes profiles.role = 'student' regardless of
+      // anything the client sends. Only display data is passed here.
+      data: {
+        full_name: parsed.data.fullName.trim(),
+        roll_no: parsed.data.rollNo.trim() || null,
+      },
+    },
+  })
+
+  if (error) {
+    return { error: "Could not create the account. Try a different email." }
+  }
+
+  if (data.session) redirect("/dashboard")
+
+  // Email confirmation is enabled on the project: no session yet, but the
+  // auth user and its student profile have been created.
+  return {
+    message:
+      "Account created. Confirm your email, then sign in to continue.",
+  }
+}
+
+export async function logoutAction(): Promise<void> {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  redirect("/login")
+}
