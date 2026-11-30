@@ -7,8 +7,10 @@ import { requireUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
 import {
   complaintSchema,
+  reopenSchema,
   type AttachmentMeta,
   type ComplaintState,
+  type ReopenState,
 } from "@/lib/validators/complaint"
 import type { Database, Json } from "@/types/database"
 
@@ -110,4 +112,35 @@ export async function createComplaintAction(
   return {
     success: { id: data.id, complaintNo: data.complaint_no },
   }
+}
+
+/** PRD FR-05 / AC-05 — student-only Reopen from a terminal state, with reason. */
+export async function reopenComplaintAction(
+  _previous: ReopenState,
+  formData: FormData
+): Promise<ReopenState> {
+  await requireUser()
+  const parsed = reopenSchema.safeParse({
+    complaintId: formData.get("complaintId"),
+    reason: formData.get("reason"),
+  })
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Enter a reason and try again." }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("set_complaint_status", {
+    p_id: parsed.data.complaintId,
+    p_status: "Reopened",
+    p_note: parsed.data.reason,
+  })
+  if (error) {
+    return { error: "This complaint cannot be reopened right now." }
+  }
+
+  revalidatePath(`/complaints/${parsed.data.complaintId}`)
+  revalidatePath("/complaints")
+  revalidatePath("/admin")
+  revalidatePath("/notifications")
+  return { success: true }
 }

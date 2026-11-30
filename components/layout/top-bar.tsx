@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Bell, CheckCircle2, ChevronDown } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 
 import { MobileNav } from "@/components/layout/mobile-nav"
+import { NotificationsMenu } from "@/components/layout/notifications-menu"
 import { STUDENT_NAV, ADMIN_NAV, type NavItem } from "@/components/layout/nav-config"
 import { logoutAction } from "@/lib/actions/auth"
 import type { AppUser } from "@/lib/dal"
+import type { NotificationRow } from "@/lib/queries/notifications"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -26,11 +28,11 @@ import {
 export function TopBar({
   user,
   role,
-  unreadCount = 0,
+  notifications,
 }: {
   user: AppUser
   role: "student" | "admin"
-  unreadCount?: number
+  notifications: NotificationRow[]
 }) {
   const items: NavItem[] = role === "admin" ? ADMIN_NAV : STUDENT_NAV
   const pathname = usePathname()
@@ -48,42 +50,7 @@ export function TopBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="relative"
-                aria-label="Notifications"
-              />
-            }
-          >
-            <Bell aria-hidden="true" className="size-[18px]" />
-            {unreadCount > 0 ? (
-              <span
-                aria-hidden="true"
-                className="absolute top-1 right-1 flex size-3.5 items-center justify-center rounded-full bg-danger-500 text-[9px] font-semibold text-surface"
-              >
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            ) : null}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            className="w-80 rounded-md p-3 shadow-sm ring-line"
-          >
-            <p className="text-h3 text-ink-900">Notifications</p>
-            <div className="flex flex-col items-center gap-2 py-6 text-center">
-              <CheckCircle2
-                aria-hidden="true"
-                className="size-6 text-success-600"
-                strokeWidth={1.75}
-              />
-              <p className="text-body text-ink-500">You&apos;re all caught up.</p>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NotificationsMenu userId={user.id} notifications={notifications} />
 
         <DropdownMenu>
           <DropdownMenuTrigger

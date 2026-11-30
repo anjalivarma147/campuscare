@@ -54,3 +54,26 @@ export type AuthState = {
 }
 
 export const INITIAL_AUTH_STATE: AuthState = {}
+
+export const profileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter at least 2 characters.")
+    .max(80, "Keep your name under 80 characters."),
+})
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password."),
+    newPassword: passwordField,
+    confirmPassword: z.string().min(1, "Confirm your new password."),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
+  })
+
+export type ProfileValues = z.infer<typeof profileSchema>
+export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>
+export type SettingsState = { error?: string; message?: string }

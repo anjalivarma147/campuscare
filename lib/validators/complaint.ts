@@ -63,3 +63,14 @@ export const reopenSchema = z.object({
 })
 
 export type ReopenValues = z.infer<typeof reopenSchema>
+
+export const feedbackSchema = z.object({
+  complaintId: z.uuid(),
+  rating: z.number().int().min(1, "Choose a rating.").max(5),
+  comment: z.string().trim().max(1000, "Keep your comment under 1000 characters."),
+})
+
+export type FeedbackValues = z.infer<typeof feedbackSchema>
+
+export type ReopenState = { error?: string; success?: boolean }
+export type FeedbackState = { error?: string; success?: boolean }

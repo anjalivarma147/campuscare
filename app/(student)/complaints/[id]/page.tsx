@@ -1,17 +1,20 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
 import Link from "next/link"
-import { CircleAlert, FileText, Inbox, Star } from "lucide-react"
+import { CircleAlert, FileText, Star } from "lucide-react"
 
 import { PriorityBadge } from "@/components/complaints/priority-badge"
 import { StatusBadge } from "@/components/complaints/status-badge"
 import { StatusTimeline } from "@/components/complaints/status-timeline"
 import { ComplaintTabs } from "@/components/complaints/complaint-tabs"
+import { FeedbackForm } from "@/components/complaints/feedback-form"
+import { ReopenDialog } from "@/components/complaints/reopen-dialog"
 import { EmptyState } from "@/components/layout/empty-state"
 import { PageHeader } from "@/components/layout/page-header"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { Button } from "@/components/ui/button"
 import { formatDateTime } from "@/lib/format"
+import { requireUser } from "@/lib/dal"
 import { getComplaintDetail } from "@/lib/queries/complaints"
 import { createClient } from "@/lib/supabase/server"
 import type { AttachmentMeta } from "@/lib/validators/complaint"
@@ -47,6 +50,9 @@ export default async function ComplaintDetailPage({
   }
 
   const { complaint, responses, history, feedback } = detail
+  const viewer = await requireUser()
+  const isOwner = viewer.role === "student" && complaint.student_id === viewer.id
+  const canReopen = isOwner && ["Resolved", "Rejected"].includes(complaint.status)
   const supabase = await createClient()
   const [{ data: category }] = await Promise.all([
     supabase.from("categories").select("name").eq("id", complaint.category_id).maybeSingle(),
@@ -156,17 +162,18 @@ export default async function ComplaintDetailPage({
           {feedback.comment ? <p className="text-body text-ink-700">{feedback.comment}</p> : null}
           <p className="text-meta text-ink-500">Your feedback is on record and cannot be edited.</p>
         </div>
-      ) : ["Resolved", "Rejected"].includes(complaint.status) ? (
-        <EmptyState
-          icon={Star}
-          title="Share your feedback"
-          description="Rate how this was handled. You can only submit feedback once."
-        />
+      ) : isOwner ? (
+        <div className="flex flex-col gap-4">
+          <h2 className="text-h3 text-ink-900">Share your feedback</h2>
+          <p className="text-body text-ink-500">
+            Rate how this was handled. You can only submit feedback once.
+          </p>
+          <FeedbackForm complaintId={complaint.id} />
+        </div>
       ) : (
         <EmptyState
-          icon={Inbox}
-          title="Feedback opens when your complaint is resolved"
-          description="Once an administrator marks this complaint Resolved or Rejected, you can leave a rating."
+          icon={Star}
+          title="Feedback is available to the student who filed this complaint"
         />
       )}
     </section>
@@ -191,6 +198,9 @@ export default async function ComplaintDetailPage({
               {category?.name ?? "Category"} · filed {formatDateTime(complaint.created_at)}
             </span>
           </span>
+        }
+        actions={
+          canReopen ? <ReopenDialog complaintId={complaint.id} /> : undefined
         }
       />
       <ComplaintTabs overview={overview} timeline={timeline} feedback={feedbackPanel} />
