@@ -1,69 +1,244 @@
-import Image from "next/image";
+import Link from "next/link"
+import {
+  BellRing,
+  Check,
+  Hash,
+  Inbox,
+  Lock,
+  ShieldCheck,
+} from "lucide-react"
+
+import { PriorityBadge } from "@/components/complaints/priority-badge"
+import { StatusBadge } from "@/components/complaints/status-badge"
+import { StatusTimeline } from "@/components/complaints/status-timeline"
+import { SiteFooter } from "@/components/layout/site-footer"
+import { SiteHeader } from "@/components/layout/site-header"
+import { Button } from "@/components/ui/button"
+
+/**
+ * Design.md §26.1 — landing page (Persuade surface): hero with the product's
+ * own timeline motif, three proof points separated by rules, an admin band,
+ * and the dark footer. No gradients, no illustrations, no invented stats.
+ */
+
+const TIMELINE = [
+  {
+    id: "submitted",
+    fromStatus: null,
+    toStatus: "Submitted" as const,
+    actorName: "Anjali Verma",
+    createdAt: "2026-06-12T09:02:00",
+    note: "Water supply to Block C has been off since Monday morning.",
+  },
+  {
+    id: "under-review",
+    fromStatus: "Submitted" as const,
+    toStatus: "Under Review" as const,
+    actorName: "Dr. R. Menon",
+    createdAt: "2026-06-12T14:20:00",
+    note: "Assigned to the hostel maintenance team — plumber scheduled.",
+  },
+  {
+    id: "in-progress",
+    fromStatus: "Under Review" as const,
+    toStatus: "In Progress" as const,
+    actorName: "Dr. R. Menon",
+    createdAt: "2026-06-13T10:00:00",
+    note: null,
+  },
+  {
+    id: "resolved",
+    fromStatus: "In Progress" as const,
+    toStatus: "Resolved" as const,
+    actorName: "Dr. R. Menon",
+    createdAt: "2026-06-14T16:45:00",
+    note: "Leak repaired and supply restored to all floors.",
+  },
+]
+
+const PROOF = [
+  {
+    icon: Hash,
+    title: "Track by ID",
+    body: "Every complaint gets a permanent CC-number. Search it any time and pick the case file up where it left off.",
+  },
+  {
+    icon: BellRing,
+    title: "Real updates",
+    body: "Status changes and administrator replies arrive in the notification bell — no refreshing, no chasing.",
+  },
+  {
+    icon: Lock,
+    title: "Private by design",
+    body: "Complaints and attachments are visible only to you and college administrators.",
+  },
+]
+
+const ADMIN_POINTS = [
+  "One queue for every complaint, filtered by status, category, priority and student.",
+  "The full case history beside each decision — actor, timestamp and note.",
+  "Counts, trends and CSV export that match the table you are looking at.",
+]
+
+const PREVIEW_ROWS = [
+  {
+    no: "CC-2026-004281",
+    title: "Hostel water supply broken for 3 days",
+    priority: "High" as const,
+    status: "In Progress" as const,
+    filed: "12 Jun",
+  },
+  {
+    no: "CC-2026-004276",
+    title: "Library Wi-Fi disconnects every evening",
+    priority: "Medium" as const,
+    status: "Under Review" as const,
+    filed: "11 Jun",
+  },
+]
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="flex min-h-full flex-col bg-surface">
+      <SiteHeader />
+
+      <main id="main" className="flex-1">
+        {/* Hero */}
+        <section className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 py-14 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:py-24">
+          <div className="flex flex-col items-start gap-6">
+            <h1 className="max-w-xl text-display-sm text-ink-900 md:text-display">
+              Every complaint, accounted for.
+            </h1>
+            <p className="max-w-lg text-body-lg text-ink-500">
+              Submit once, get a real complaint ID, and follow the case file
+              from Submitted to Resolved — with a permanent record of every
+              step.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button size="lg" render={<Link href="/register" />}>
+                Register as a student
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                render={<a href="#how-it-works" />}
+              >
+                See how it works
+              </Button>
+            </div>
+            <p className="flex items-center gap-2 text-meta text-ink-500">
+              <ShieldCheck aria-hidden="true" className="size-4 text-brand-700" />
+              Complaints are visible only to you and college administrators.
+            </p>
+          </div>
+
+          {/* The hero visual is the product's own motif: a live case file. */}
+          <div
+            id="how-it-works"
+            className="w-full scroll-mt-24 rounded-md border border-line bg-surface p-5 shadow-xs"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+            <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
+              <span className="font-mono text-mono-id text-ink-700">
+                CC-2026-004281
+              </span>
+              <span aria-hidden="true" className="text-ink-300">
+                ·
+              </span>
+              <span className="text-label text-ink-700">Hostel</span>
+              <PriorityBadge priority="High" className="ml-auto" />
+            </div>
+            <p className="pt-4 text-h3 text-ink-900">
+              Hostel water supply broken for 3 days
+            </p>
+            <StatusTimeline entries={TIMELINE} className="mt-5" />
+          </div>
+        </section>
+
+        {/* Proof points — dividers, not cards */}
+        <section id="features" className="border-y border-line">
+          <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line md:px-6">
+            {PROOF.map((point) => (
+              <div
+                key={point.title}
+                className="flex flex-col gap-2 md:px-8 md:first:pl-0 md:last:pr-0"
+              >
+                <point.icon
+                  aria-hidden="true"
+                  className="size-5 text-brand-700"
+                  strokeWidth={1.75}
+                />
+                <h2 className="text-h3 text-ink-900">{point.title}</h2>
+                <p className="max-w-sm text-body text-ink-500">{point.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Admin band */}
+        <section id="for-admins" className="bg-canvas">
+          <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 py-16 md:px-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-5">
+              <h2 className="text-h1 text-ink-900">
+                Built for the people who answer.
+              </h2>
+              <p className="max-w-lg text-body text-ink-500">
+                Administrators see every complaint in one workspace, move it
+                through the allowed statuses, and leave a reply the student can
+                act on.
+              </p>
+              <ul className="flex flex-col gap-3">
+                {ADMIN_POINTS.map((point) => (
+                  <li key={point} className="flex items-start gap-2 text-body text-ink-700">
+                    <Check
+                      aria-hidden="true"
+                      className="mt-1 size-4 shrink-0 text-success-600"
+                    />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <Button variant="outline" render={<Link href="/login" />}>
+                  Admin sign in
+                </Button>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-md border border-line bg-surface shadow-xs">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p className="text-h3 text-ink-900">All complaints</p>
+                <span className="flex items-center gap-1.5 text-meta text-ink-500">
+                  <Inbox aria-hidden="true" className="size-3.5" />
+                  Newest first
+                </span>
+              </div>
+              <ul className="divide-y divide-line">
+                {PREVIEW_ROWS.map((row) => (
+                  <li key={row.no} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-mono-id text-ink-700">
+                        {row.no}
+                      </span>
+                      <span className="ml-auto text-meta text-ink-500">
+                        {row.filed}
+                      </span>
+                    </div>
+                    <p className="text-body font-medium text-ink-900">
+                      {row.title}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <PriorityBadge priority={row.priority} />
+                      <StatusBadge status={row.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <SiteFooter />
     </div>
-  );
+  )
 }

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | In progress — Wave 1 complete; Wave 2 underway (2.1–2.3 done) |
+| **Status** | In progress — Wave 1 + Wave 2 Track A (2.1–2.6) complete; Track B coded, auth wiring next |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -105,18 +105,18 @@
 - **AC:** ☐ Sidebar → drawer at < 1024 px ☐ Keyboard navigation works ☐ `aria-current="page"` on active item ☐ No links to pages that will never exist
 
 ### 2.5 Landing page
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Build `/` exactly per `Design.md` §26.1 (hero with timeline motif, proof points, admin band, footer) — real copy, no gradients/illustrations.
 - **Result:** Public landing page.
 - **Depends on:** 2.2
-- **AC:** ☐ Matches spec layout ☐ CTAs link to `/register` and `/login` ☐ Responsive at all breakpoints
+- **AC:** ☑ Matches spec layout ☑ CTAs link to `/register` and `/login` ☑ Responsive at all breakpoints (verified at 360/504/768/1280)
 
 ### 2.6 Auth pages (visual + client Zod)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `/login` and `/register` per `Design.md` §26.1 with full form UI and client-side Zod validation (server wiring in 2.12).
-- **Result:** Auth screens ready for wiring.
+- **Result:** Auth screens ready for wiring — submit is intentionally disabled until 2.12 (allowed by the AC).
 - **Depends on:** 2.2
-- **AC:** ☐ Fields/labels/error slots per spec ☐ No role selector ☐ Inline validation errors demonstrable ☐ No dead buttons (submit disabled or wired — never inert)
+- **AC:** ☑ Fields/labels/error slots per spec ☑ No role selector ☑ Inline validation errors demonstrable (blur shows the Zod message + `aria-invalid`) ☑ No dead buttons (submit disabled — never inert)
 
 ## Track B — Database & security 🧪
 
