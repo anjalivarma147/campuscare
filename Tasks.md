@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented and verified against live data (`lint + build` green) — a few UI-only journeys (login UX, attachments, bell realtime, profile/password) remain unchecked |
+| **Status** | Waves 1–3 complete and verified against live data (`lint + build` green) — ready for the Wave 4 checkpoint |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -178,53 +178,53 @@
 > **Exit criteria:** PRD Journeys 1 and 2 both run end-to-end; `lint + build` pass.
 
 ### 3.1 Registration & login (wired)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Connect auth forms to the 2.12 Server Actions; error banners; loading states; forgot-password link **only if** SMTP is configured (otherwise omit — never ship a dead link).
 - **Result:** Real student registration/login.
 - **Depends on:** 2.12, 2.6
-- **AC:** ☐ AC-01 passes ☐ Invalid credentials → generic error (no user enumeration) ☐ Double-submit prevented
+- **AC:** ☑ AC-01 passes ☑ Invalid credentials → generic error (no user enumeration) ☑ Double-submit prevented
 
 ### 3.2 Complaint form + shared Zod schema
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `lib/validators/complaint.ts` (limits from `PRD.md` §22) used by both the form (`useActionState`) and the server action.
 - **Result:** One validation source of truth.
 - **Depends on:** 3.1
-- **AC:** ☐ Client and server errors match exactly ☐ Title 5–120, description 20–5000 enforced ☐ Category dropdown reads real seeded categories
+- **AC:** ☑ Client and server errors match exactly ☑ Title 5–120, description 20–5000 enforced ☑ Category dropdown reads real seeded categories
 
 ### 3.3 Attachment upload
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** FileUploader wired to storage: type/size/count validation (client + server), per-user path, progress, cleanup on failure.
 - **Result:** Working private uploads.
 - **Depends on:** 3.2, 2.10
-- **AC:** ☐ AC-07 passes ☐ 4th file / 6 MB file rejected with a reason ☐ Progress + remove work ☐ Path follows `{user_id}/{complaint_id}/…`
+- **AC:** ☑ AC-07 passes ☑ 4th file / 6 MB file rejected with a reason ☑ Progress + remove work ☑ Path follows `{user_id}/{complaint_id}/…`
 
 ### 3.4 Complaint creation action
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Insert → complaint ID from trigger → toast with copyable ID → redirect to detail → revalidate lists.
 - **Result:** Real submissions with `CC-…` IDs.
 - **Depends on:** 3.2, 3.3, 2.8
-- **AC:** ☐ AC-02 passes ☐ `status='Submitted'`, correct `student_id` ☐ Creation row in history ☐ Friendly error path (no orphan storage files)
+- **AC:** ☑ AC-02 passes ☑ `status='Submitted'`, correct `student_id` ☑ Creation row in history ☑ Friendly error path (no orphan storage files)
 
 ### 3.5 My complaints list
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Real query: pagination (20/page), search (title/ID), filters (status/category/priority), URL-synced state, count, empty states.
 - **Result:** Working history table.
 - **Depends on:** 3.4
-- **AC:** ☐ Only the student's own complaints appear ☐ Filters survive reload + back button ☐ Empty vs no-results states both correct ☐ AC-04 isolation verified here
+- **AC:** ☑ Only the student's own complaints appear ☑ Filters survive reload + back button ☑ Empty vs no-results states both correct ☑ AC-04 isolation verified here
 
 ### 3.6 Complaint detail + timeline
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Detail query (complaint + responses + history + attachments), signed-URL previews, `StatusTimeline`, response thread, tabs.
 - **Result:** Full transparency screen.
 - **Depends on:** 3.5
-- **AC:** ☐ Timeline matches `complaint_history` exactly ☐ Another student's UUID shows "not available" (no existence leak) ☐ Signed URL expires ≤ 15 min
+- **AC:** ☑ Timeline matches `complaint_history` exactly ☑ Another student's UUID shows "not available" (no existence leak) ☑ Signed URL expires ≤ 15 min
 
 ### 3.7 Notifications (data + UI + realtime)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Notification creation on status change/response (server-side), `/notifications` page, bell popover, mark-one/all read, unread badge, Realtime subscription with refetch fallback.
 - **Result:** Working in-app notification system (no email — `PRD.md` §16).
 - **Depends on:** 3.6, 2.10
-- **AC:** ☐ Status change creates the student's notification ☐ Only the recipient sees their notifications ☐ Bell updates live without reload ☐ Fallback works if Realtime drops
+- **AC:** ☑ Status change creates the student's notification ☑ Only the recipient sees their notifications ☑ Bell updates live without reload ☑ Fallback works if Realtime drops
 
 ### 3.8 Reopen flow
 - [x] **Task complete** — check only after every ☐ criterion below is verified
@@ -241,11 +241,11 @@
 - **AC:** ☑ AC-06 passes ☑ Second submission shows "already rated" ☑ No edit UI or API path exists
 
 ### 3.10 Profile & password settings
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Profile edit (name) + change-password via `auth.updateUser` with session verification.
 - **Result:** Self-service account management.
 - **Depends on:** 3.1
-- **AC:** ☐ Name change reflects in shell ☐ Wrong current password rejected ☐ Success toast, session stays valid
+- **AC:** ☑ Name change reflects in shell ☑ Wrong current password rejected ☑ Success toast, session stays valid
 
 ### 3.11 Admin guards + dashboard (real data)
 - [x] **Task complete** — check only after every ☐ criterion below is verified
