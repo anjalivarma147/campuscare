@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Wave 1 + Wave 2 complete — awaiting checkpoint approval before Wave 3 |
+| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented (student 3.1–3.10 + admin 3.11–3.17); `lint + build` green — browser acceptance walkthrough still pending |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**

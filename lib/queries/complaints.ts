@@ -16,11 +16,18 @@ type ResponseRow = Database["public"]["Tables"]["responses"]["Row"]
 type HistoryRow = Database["public"]["Tables"]["complaint_history"]["Row"]
 type FeedbackRow = Database["public"]["Tables"]["feedback"]["Row"]
 
+const UUID = /^[0-9a-f-]{36}$/i
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
 export type ComplaintFilters = {
   search?: string
   status?: string
   categoryId?: string
   priority?: string
+  studentId?: string
+  studentIds?: string[]
+  dateFrom?: string
+  dateTo?: string
   page?: number
 }
 
@@ -33,14 +40,27 @@ export function normalizeFilters(filters: ComplaintFilters) {
   return {
     status: status as ComplaintStatus | undefined,
     priority: priority as ComplaintPriority | undefined,
-    categoryId:
-      filters.categoryId && /^[0-9a-f-]{36}$/i.test(filters.categoryId)
-        ? filters.categoryId
-        : undefined,
+    categoryId: filters.categoryId && UUID.test(filters.categoryId) ? filters.categoryId : undefined,
+    studentId: filters.studentId && UUID.test(filters.studentId) ? filters.studentId : undefined,
+    studentIds: (filters.studentIds ?? []).filter((id) => UUID.test(id)).slice(0, 200),
+    dateFrom: filters.dateFrom && DATE.test(filters.dateFrom) ? filters.dateFrom : undefined,
+    dateTo: filters.dateTo && DATE.test(filters.dateTo) ? filters.dateTo : undefined,
     page,
     search,
   }
 }
+
+/** PostgREST `.or()` needs a single escaped string; shared by list and export. */
+export function buildSearchFilter(normalized: ReturnType<typeof normalizeFilters>) {
+  const term = normalized.search?.replace(/[,()%\\]/g, " ").trim()
+  if (!term) return undefined
+  const parts = [`title.ilike.%${term}%`, `complaint_no.ilike.%${term}%`]
+  if (normalized.studentIds.length > 0) {
+    parts.push(`student_id.in.(${normalized.studentIds.join(",")})`)
+  }
+  return parts.join(",")
+}
+
 
 export async function getActiveCategories() {
   const supabase = await createClient()
@@ -67,14 +87,14 @@ export async function getComplaintsPage({
   let query = supabase.from("complaints").select("*", { count: "exact" })
 
   if (studentId) query = query.eq("student_id", studentId)
+  if (normalized.studentId) query = query.eq("student_id", normalized.studentId)
   if (normalized.status) query = query.eq("status", normalized.status)
   if (normalized.priority) query = query.eq("priority", normalized.priority)
   if (normalized.categoryId) query = query.eq("category_id", normalized.categoryId)
-  if (normalized.search) {
-    // Escape PostgREST's filter delimiters before building the ilike pattern.
-    const term = normalized.search.replace(/[,()%\\]/g, " ").trim()
-    if (term) query = query.or(`title.ilike.%${term}%,complaint_no.ilike.%${term}%`)
-  }
+  if (normalized.dateFrom) query = query.gte("created_at", `${normalized.dateFrom}T00:00:00Z`)
+  if (normalized.dateTo) query = query.lte("created_at", `${normalized.dateTo}T23:59:59Z`)
+  const search = buildSearchFilter(normalized)
+  if (search) query = query.or(search)
 
   const from = (normalized.page - 1) * COMPLAINTS_PAGE_SIZE
   const { data, count, error } = await query
