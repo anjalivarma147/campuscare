@@ -1,17 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useSyncExternalStore } from "react"
 
 /**
- * Client-only mount marker for relative timestamps. Rendering the absolute
- * date until hydration avoids both hydration mismatches and prerender errors
- * from Date.now() in Cache Components.
+ * Client-only mount marker for relative timestamps. `useSyncExternalStore`
+ * is the React-supported way to give server and client different snapshots:
+ * no setState during render, no setState in an effect, and no hydration
+ * mismatch (Rules.md §4.6).
  */
+const subscribe = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
 export function useMounted() {
-  const [mounted, setMounted] = useState(false)
-  if (typeof window !== "undefined" && !mounted) {
-    // Defer the flip so React never sees a synchronous setState in an effect.
-    queueMicrotask(() => setMounted(true))
-  }
-  return mounted
+  return useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
 }

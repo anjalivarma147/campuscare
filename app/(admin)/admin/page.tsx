@@ -44,7 +44,7 @@ export default async function AdminDashboardPage({
     getAnalytics(period),
   ])
 
-  const caption = `Last ${period} days · updated ${formatDateTime(new Date())}`
+  const caption = `Last ${period} days Â· updated ${formatDateTime(new Date())}`
   const slices = COMPLAINT_STATUSES.map((status) => ({
     status,
     count: analytics.statusCounts[status],
@@ -60,7 +60,7 @@ export default async function AdminDashboardPage({
             <Suspense fallback={<div className="h-9 w-40" />}>
               <PeriodSelect />
             </Suspense>
-            <Button variant="outline" render={<Link href="/admin/complaints" />}>
+            <Button variant="outline" nativeButton={false} render={<Link href="/admin/complaints" />}>
               All complaints
             </Button>
           </div>
@@ -80,7 +80,7 @@ export default async function AdminDashboardPage({
           },
           {
             label: "Avg. resolution",
-            value: stats.avgResolutionDays === null ? "—" : `${stats.avgResolutionDays} d`,
+            value: stats.avgResolutionDays === null ? "â€”" : `${stats.avgResolutionDays} d`,
           },
           { label: "Reopen rate", value: `${stats.reopenRate}%` },
         ]}

@@ -53,7 +53,7 @@ export default async function ComplaintsPage({
         title="My complaints"
         description={`${total} ${total === 1 ? "complaint" : "complaints"} on record.`}
         actions={
-          <Button render={<Link href="/complaints/new" />}>
+          <Button nativeButton={false} render={<Link href="/complaints/new" />}>
             <Plus aria-hidden="true" className="size-4" />
             New complaint
           </Button>
@@ -77,7 +77,7 @@ export default async function ComplaintsPage({
             }
             action={
               hasFilters ? undefined : (
-                <Button render={<Link href="/complaints/new" />}>
+                <Button nativeButton={false} render={<Link href="/complaints/new" />}>
                   Submit your first complaint
                 </Button>
               )

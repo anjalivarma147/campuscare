@@ -42,7 +42,7 @@ export default async function ComplaintDetailPage({
             icon={CircleAlert}
             title="This complaint doesn't exist or isn't available to you."
             description="If you filed it, check the ID and try again from your complaints list."
-            action={<Button render={<Link href="/complaints" />}>Back to complaints</Button>}
+            action={<Button nativeButton={false} render={<Link href="/complaints" />}>Back to complaints</Button>}
           />
         </div>
       </div>

@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 /**
- * Design.md §26.1 — login: email + password, one primary action, no role
+ * Design.md Â§26.1 â€” login: email + password, one primary action, no role
  * selector (both roles use this page). Client Zod validation runs on blur;
  * the Server Action re-parses the same schema and performs the real login.
  */
@@ -105,7 +105,7 @@ export function LoginForm() {
           disabled={isPending}
           aria-busy={isPending}
         >
-          {isPending ? "Signing in…" : "Sign in"}
+          {isPending ? "Signing inâ€¦" : "Sign in"}
         </Button>
 
         <p className="text-meta text-ink-500">Admins use this same page.</p>
@@ -121,7 +121,7 @@ export function LoginForm() {
         variant="outline"
         size="lg"
         className="w-full"
-        render={<Link href="/register" />}
+        nativeButton={false} render={<Link href="/register" />}
       >
         Create an account
       </Button>

@@ -32,7 +32,7 @@ export function MobileNav({
         render={
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-lg"
             className="lg:hidden"
             aria-label="Open navigation"
           />

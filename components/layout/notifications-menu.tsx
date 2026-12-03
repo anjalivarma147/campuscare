@@ -67,8 +67,8 @@ export function NotificationsMenu({
         render={
           <Button
             variant="ghost"
-            size="icon-sm"
-            className="relative"
+            size="icon-lg"
+            className="relative lg:size-8"
             aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
           />
         }
@@ -113,6 +113,7 @@ export function NotificationsMenu({
               <li key={item.id}>
                 <DropdownMenuItem
                   className={cn("flex-col items-start gap-0.5 py-2", !item.is_read && "bg-brand-50")}
+                  nativeButton={false}
                   onClick={() => {
                   setOptimisticRead((current) => new Set(current).add(item.id))
                   void markNotificationRead(item.id).then(() => router.refresh())

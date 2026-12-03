@@ -123,7 +123,7 @@ export default async function AdminComplaintDetailPage({
           </span>
         }
         actions={
-          <Button variant="outline" render={<Link href="/admin/complaints" />}>
+          <Button nativeButton={false} variant="outline" render={<Link href="/admin/complaints" />}>
             Back to queue
           </Button>
         }

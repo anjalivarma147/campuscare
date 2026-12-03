@@ -16,7 +16,7 @@ import { SiteHeader } from "@/components/layout/site-header"
 import { Button } from "@/components/ui/button"
 
 /**
- * Design.md §26.1 — landing page (Persuade surface): hero with the product's
+ * Design.md Â§26.1 â€” landing page (Persuade surface): hero with the product's
  * own timeline motif, three proof points separated by rules, an admin band,
  * and the dark footer. No gradients, no illustrations, no invented stats.
  */
@@ -36,7 +36,7 @@ const TIMELINE = [
     toStatus: "Under Review" as const,
     actorName: "Dr. R. Menon",
     createdAt: "2026-06-12T14:20:00",
-    note: "Assigned to the hostel maintenance team — plumber scheduled.",
+    note: "Assigned to the hostel maintenance team â€” plumber scheduled.",
   },
   {
     id: "in-progress",
@@ -65,7 +65,7 @@ const PROOF = [
   {
     icon: BellRing,
     title: "Real updates",
-    body: "Status changes and administrator replies arrive in the notification bell — no refreshing, no chasing.",
+    body: "Status changes and administrator replies arrive in the notification bell â€” no refreshing, no chasing.",
   },
   {
     icon: Lock,
@@ -76,7 +76,7 @@ const PROOF = [
 
 const ADMIN_POINTS = [
   "One queue for every complaint, filtered by status, category, priority and student.",
-  "The full case history beside each decision — actor, timestamp and note.",
+  "The full case history beside each decision â€” actor, timestamp and note.",
   "Counts, trends and CSV export that match the table you are looking at.",
 ]
 
@@ -111,11 +111,11 @@ export default function Home() {
             </h1>
             <p className="max-w-lg text-body-lg text-ink-500">
               Submit once, get a real complaint ID, and follow the case file
-              from Submitted to Resolved — with a permanent record of every
+              from Submitted to Resolved â€” with a permanent record of every
               step.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" render={<Link href="/register" />}>
+              <Button size="lg" nativeButton={false} render={<Link href="/register" />}>
                 Register as a student
               </Button>
               <Button
@@ -142,7 +142,7 @@ export default function Home() {
                 CC-2026-004281
               </span>
               <span aria-hidden="true" className="text-ink-300">
-                ·
+                Â·
               </span>
               <span className="text-label text-ink-700">Hostel</span>
               <PriorityBadge priority="High" className="ml-auto" />
@@ -154,7 +154,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Proof points — dividers, not cards */}
+        {/* Proof points â€” dividers, not cards */}
         <section id="features" className="border-y border-line">
           <div className="mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line md:px-6">
             {PROOF.map((point) => (
@@ -198,7 +198,7 @@ export default function Home() {
                 ))}
               </ul>
               <div>
-                <Button variant="outline" render={<Link href="/login" />}>
+                <Button variant="outline" nativeButton={false} render={<Link href="/login" />}>
                   Admin sign in
                 </Button>
               </div>

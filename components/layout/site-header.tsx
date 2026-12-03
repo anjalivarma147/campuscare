@@ -9,7 +9,7 @@ const NAV = [
   { href: "#for-admins", label: "For admins" },
 ] as const
 
-/** Design.md §26.1 — landing header: brand, section links, Sign in, Register. */
+/** Design.md Â§26.1 â€” landing header: brand, section links, Sign in, Register. */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95">
@@ -27,10 +27,10 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" render={<Link href="/login" />}>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/login" />}>
             Sign in
           </Button>
-          <Button size="sm" render={<Link href="/register" />}>
+          <Button size="sm" nativeButton={false} render={<Link href="/register" />}>
             Register
           </Button>
         </div>

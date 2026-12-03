@@ -11,7 +11,7 @@ import { requireUser } from "@/lib/dal"
 export const metadata: Metadata = { title: "Dashboard" }
 export const instant = false
 
-/** Wave 2 shell target — Wave 3 replaces the empty state with live queries. */
+/** Wave 2 shell target â€” Wave 3 replaces the empty state with live queries. */
 export default async function DashboardPage() {
   await connection()
   const user = await requireUser()
@@ -23,7 +23,7 @@ export default async function DashboardPage() {
         title={`Welcome back, ${firstName}`}
         description="Your complaints, all in one place."
         actions={
-          <Button render={<Link href="/complaints/new" />}>
+          <Button nativeButton={false} render={<Link href="/complaints/new" />}>
             Submit complaint
           </Button>
         }
@@ -34,7 +34,7 @@ export default async function DashboardPage() {
           title="No complaints yet"
           description="Submit your first complaint to follow it from submission to resolution."
           action={
-            <Button render={<Link href="/complaints/new" />}>
+            <Button nativeButton={false} render={<Link href="/complaints/new" />}>
               Submit your first complaint
             </Button>
           }

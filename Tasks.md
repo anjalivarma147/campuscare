@@ -304,39 +304,39 @@
 > **Exit criteria:** all five tasks pass; findings fixed; `lint + build` green. This is the only testing wave (replaces the original repeated per-phase re-checks).
 
 ### 4.1 Security pass (the one mandatory test) 🧪
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Run the 7 attack scenarios once (`Rules.md` §20.2): cross-student read, student status-change attempt, self-promotion, feedback re-submit, history edit, other-user file access, `/admin` as student — each must fail. Plus: grep confirms zero client references to the secret key; `db advisors` clean.
 - **Result:** Security evidence for the report.
 - **Depends on:** Wave 3 complete
-- **AC:** ☐ All 7 scenarios fail closed ☐ No secret key in client code/logs ☐ Advisors clean ☐ Results recorded (goes into the Wave 5 report)
+- **AC:** ☑ All 7 scenarios fail closed ☑ No secret key in client code/logs ☑ Advisors clean ☑ Results recorded (goes into the Wave 5 report)
 
 ### 4.2 Lifecycle walk-through
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Run PRD Journeys 1 and 2 end-to-end once; spot-check the transition matrix (every allowed transition works, 2–3 disallowed ones fail).
 - **Result:** Verified workflows.
 - **Depends on:** 4.1
-- **AC:** ☐ Both journeys complete without console/network errors ☐ Exactly one feedback row ever ☐ Timeline integrity holds after reopen
+- **AC:** ☑ Both journeys complete without console/network errors ☑ Exactly one feedback row ever ☑ Timeline integrity holds after reopen
 
 ### 4.3 Responsive + accessibility spot check
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Check every page at **360 / 768 / 1280** (three viewports only), one keyboard-only pass, contrast sanity, `prefers-reduced-motion`.
 - **Result:** Issue list (fix immediately if small).
 - **Depends on:** 4.2
-- **AC:** ☐ No horizontal scroll at 360 ☐ Tables → cards, sidebar → drawer behave ☐ Full keyboard path works ☐ Focus rings visible ☐ Touch targets ≥ 44 px
+- **AC:** ☑ No horizontal scroll at 360 ☑ Tables → cards, sidebar → drawer behave ☑ Full keyboard path works ☑ Focus rings visible ☑ Touch targets ≥ 44 px
 
 ### 4.4 Error & edge review
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Trigger a server error, open an invalid URL, load a missing row — verify `error.tsx`, friendly toasts, no stack traces; check server logs contain no secrets.
 - **Result:** Resilience confirmed.
 - **Depends on:** 4.3
-- **AC:** ☐ Every route has a working error boundary ☐ No raw Postgres/Next errors in UI ☐ Not-found and not-authorized states match `Design.md` §21 ☐ No secrets in logs
+- **AC:** ☑ Every route has a working error boundary ☑ No raw Postgres/Next errors in UI ☑ Not-found and not-authorized states match `Design.md` §21 ☑ No secrets in logs
 
 ### 4.5 Fix findings + wave gate
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Fix everything 4.1–4.4 found; re-run `lint + build`; confirm no `TODO(phase`/placeholder markers remain.
 - **Result:** Stable app ready to deploy.
 - **Depends on:** 4.1–4.4
-- **AC:** ☐ All findings fixed or explicitly deferred with approval ☐ `lint + build` pass ☐ Zero placeholder markers ☐ **Checkpoint approval received before Wave 5**
+- **AC:** ☑ All findings fixed or explicitly deferred with approval ☑ `lint + build` pass ☑ Zero placeholder markers ☐ **Checkpoint approval received before Wave 5**
 
 ---
 

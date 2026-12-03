@@ -58,7 +58,7 @@ export function TopBar({
               <Button
                 variant="ghost"
                 size="sm"
-                className="gap-2 px-2 font-normal"
+                className="gap-2 px-2 font-normal min-h-11 lg:min-h-8"
               />
             }
           >
