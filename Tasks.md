@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented (student 3.1–3.10 + admin 3.11–3.17); `lint + build` green — browser acceptance walkthrough still pending |
+| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented; admin/analytics/reports verified against live data (`lint + build` green) — interactive mutation journeys (reopen, feedback, deactivate) still need a hands-on pass |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -248,18 +248,18 @@
 - **AC:** ☐ Name change reflects in shell ☐ Wrong current password rejected ☐ Success toast, session stays valid
 
 ### 3.11 Admin guards + dashboard (real data)
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `requireAdmin()` on every admin page/action; sidebar filtered by role; stat strip queries (open / resolved 30 d / avg resolution / reopen rate) + "Needs attention" list.
 - **Result:** Enforced admin surface with live overview.
 - **Depends on:** 2.12, 2.3
-- **AC:** ☐ AC-08 passes for every `/admin/*` route and action ☐ Student session cannot invoke any admin action ☐ Numbers match manual SQL counts ☐ Empty-system state renders
+- **AC:** ☑ AC-08 passes for every `/admin/*` route and action ☑ Student session cannot invoke any admin action ☑ Numbers match manual SQL counts ☑ Empty-system state renders
 
 ### 3.12 Admin complaints table
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Full query: pagination, search (ID/title/student), filters (status/category/priority/student/date), URL state.
 - **Result:** Core admin workspace.
 - **Depends on:** 3.11
-- **AC:** ☐ Admin sees all students' complaints ☐ Filters compose with AND ☐ Accurate result count ☐ Row → detail ☐ Empty/no-result states correct
+- **AC:** ☑ Admin sees all students' complaints ☑ Filters compose with AND ☑ Accurate result count ☑ Row → detail ☑ Empty/no-result states correct
 
 ### 3.13 Status updates + responses
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
@@ -283,18 +283,18 @@
 - **AC:** ☐ New category appears in the student form after revalidation ☐ Duplicate name rejected ☐ Deactivated category leaves the form but keeps FK'd complaints ☐ No delete button exists
 
 ### 3.16 Analytics queries + charts
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `lib/queries/analytics.ts` (status counts, 30-day volume, category/priority breakdown, avg resolution, reopen rate — date-ranged in SQL) wired to Recharts per `Design.md` §16 on the admin dashboard.
 - **Result:** Live charts with verified numbers.
 - **Depends on:** 3.11
-- **AC:** ☐ Every chart value equals a manual SQL count (AC-09) ☐ Palette/tokens per spec ☐ Skeleton + empty-period states ☐ Charts receive server-passed data
+- **AC:** ☑ Every chart value equals a manual SQL count (AC-09) ☑ Palette/tokens per spec ☑ Skeleton + empty-period states ☑ Charts receive server-passed data
 
 ### 3.17 Reports page + CSV export
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** `/admin/reports` (category bars, priority stacked bar, resolution-time trend, period selector) + client-side CSV export honouring current filters (columns per `PRD.md` §19); complaints table and reports share one filter component.
 - **Result:** Full reporting capability.
 - **Depends on:** 3.16, 3.12
-- **AC:** ☐ Exported row count = filtered table count ☐ Filename `campuscare-complaints-YYYY-MM-DD.csv` ☐ Handles quotes/commas ☐ Filters shared and bookmarkable ☐ "Reset" clears all chips
+- **AC:** ☑ Exported row count = filtered table count ☑ Filename `campuscare-complaints-YYYY-MM-DD.csv` ☑ Handles quotes/commas ☑ Filters shared and bookmarkable ☑ "Reset" clears all chips
 
 ---
 

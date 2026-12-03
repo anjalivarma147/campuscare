@@ -17,7 +17,7 @@ export type AdminStats = {
 /** COUNT/SUM in SQL — never fetch rows to the client just to count them. */
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = await createClient()
-  const [{ data: openRows }, { data: recent }, { data: allRows }] =
+  const [{ count: openCount }, { data: recent }, { data: allRows }] =
     await Promise.all([
       supabase
         .from("complaints")
@@ -45,7 +45,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   const reopened = all.filter((row) => row.status === "Reopened").length
 
   return {
-    open: openRows === null ? 0 : (openRows as unknown as number),
+    open: openCount ?? 0,
     resolved30d: resolved.length,
     avgResolutionDays:
       resolutionDays.length > 0

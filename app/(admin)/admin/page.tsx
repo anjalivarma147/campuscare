@@ -9,7 +9,7 @@ import { StatStrip } from "@/components/layout/stat-strip"
 import { StatusBadge } from "@/components/complaints/status-badge"
 import { PriorityBadge } from "@/components/complaints/priority-badge"
 import { EmptyState } from "@/components/layout/empty-state"
-import { ChartPanel } from "@/components/charts/chart-panel"
+import { ChartEmpty, ChartPanel } from "@/components/charts/chart-panel"
 import { VolumeChart } from "@/components/charts/volume-chart"
 import { StatusDonut } from "@/components/charts/status-donut"
 import { PeriodSelect } from "@/components/charts/period-select"
@@ -94,9 +94,7 @@ export default async function AdminDashboardPage({
         </div>
         <ChartPanel title="By status" caption={caption}>
           {slices.length === 0 ? (
-            <p className="flex h-[220px] items-center justify-center text-body text-ink-500">
-              No complaints in this period
-            </p>
+            <ChartEmpty label="No complaints in this period" />
           ) : (
             <StatusDonut data={slices} total={analytics.total} />
           )}

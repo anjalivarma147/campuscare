@@ -34,16 +34,6 @@ export const TOOLTIP_STYLE = {
   fontSize: 12,
 } as const
 
-export function ChartSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading chart"
-      className="h-[240px] animate-pulse rounded-sm bg-surface-alt"
-    />
-  )
-}
-
 export function ChartEmpty({ label = "No data for this period" }: { label?: string }) {
   return (
     <div className="flex h-[240px] items-center justify-center text-body text-ink-500">
