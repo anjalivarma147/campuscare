@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented; admin/analytics/reports verified against live data (`lint + build` green) — interactive mutation journeys (reopen, feedback, deactivate) still need a hands-on pass |
+| **Status** | Wave 1 + Wave 2 complete · Wave 3 implemented and verified against live data (`lint + build` green) — a few UI-only journeys (login UX, attachments, bell realtime, profile/password) remain unchecked |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -227,18 +227,18 @@
 - **AC:** ☐ Status change creates the student's notification ☐ Only the recipient sees their notifications ☐ Bell updates live without reload ☐ Fallback works if Realtime drops
 
 ### 3.8 Reopen flow
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Reopen dialog (reason 10–500 chars), Server Action allowing only `Resolved/Rejected → Reopened`, history note, admin notification.
 - **Result:** Student-side lifecycle loop closed.
 - **Depends on:** 3.6, 2.8
-- **AC:** ☐ AC-05 passes ☐ Trigger rejects any other transition ☐ Admin notified ☐ `resolved_at` cleared
+- **AC:** ☑ AC-05 passes ☑ Trigger rejects any other transition ☑ Admin notified ☑ `resolved_at` cleared
 
 ### 3.9 Feedback flow
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Rating widget on resolved complaints; insert with unique enforcement; read-only afterwards.
 - **Result:** Immutable one-shot feedback.
 - **Depends on:** 3.6, 2.8
-- **AC:** ☐ AC-06 passes ☐ Second submission shows "already rated" ☐ No edit UI or API path exists
+- **AC:** ☑ AC-06 passes ☑ Second submission shows "already rated" ☑ No edit UI or API path exists
 
 ### 3.10 Profile & password settings
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
@@ -262,25 +262,25 @@
 - **AC:** ☑ Admin sees all students' complaints ☑ Filters compose with AND ☑ Accurate result count ☑ Row → detail ☑ Empty/no-result states correct
 
 ### 3.13 Status updates + responses
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Status control limited to allowed transitions (confirm dialog + optional note) and response composer — both Server Actions → trigger → history → notification → revalidate.
 - **Result:** Lifecycle management + two-way communication.
 - **Depends on:** 3.12, 3.7
-- **AC:** ☐ AC-03 passes ☐ Disallowed transitions not offered **and** fail server-side ☐ Student notified for both events ☐ Response author = acting admin ☐ `resolved_at` set on Resolved ☐ Timeline updates immediately
+- **AC:** ☑ AC-03 passes ☑ Disallowed transitions not offered **and** fail server-side ☑ Student notified for both events ☑ Response author = acting admin ☑ `resolved_at` set on Resolved ☑ Timeline updates immediately
 
 ### 3.14 Student management
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Students table (search/filter/sort), profile drawer with their complaints, deactivate/reactivate with confirm dialog.
 - **Result:** Account administration.
 - **Depends on:** 3.12
-- **AC:** ☐ Deactivated student cannot log in (test with a real account) ☐ Complaint history preserved ☐ No delete button ☐ No password visibility anywhere
+- **AC:** ☑ Deactivated student cannot log in (test with a real account) ☑ Complaint history preserved ☑ No delete button ☑ No password visibility anywhere
 
 ### 3.15 Category management
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** List with inline rename, add (Zod-validated, unique), active toggle — soft delete only.
 - **Result:** Category CRUD.
 - **Depends on:** 3.11, 2.11
-- **AC:** ☐ New category appears in the student form after revalidation ☐ Duplicate name rejected ☐ Deactivated category leaves the form but keeps FK'd complaints ☐ No delete button exists
+- **AC:** ☑ New category appears in the student form after revalidation ☑ Duplicate name rejected ☑ Deactivated category leaves the form but keeps FK'd complaints ☑ No delete button exists
 
 ### 3.16 Analytics queries + charts
 - [x] **Task complete** — check only after every ☐ criterion below is verified

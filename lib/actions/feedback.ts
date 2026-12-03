@@ -32,7 +32,11 @@ export async function submitFeedbackAction(
     comment: parsed.data.comment || null,
   })
   if (error) {
-    return { error: "Feedback could not be saved. It may already be on record." }
+    // AC-06 — the unique constraint on complaint_id is the source of truth.
+    if (error.code === "23505") {
+      return { error: "You've already rated this complaint." }
+    }
+    return { error: "Feedback could not be saved. Try again." }
   }
 
   revalidatePath(`/complaints/${parsed.data.complaintId}`)

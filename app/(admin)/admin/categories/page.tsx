@@ -19,6 +19,24 @@ import { Button } from "@/components/ui/button"
 export const metadata: Metadata = { title: "Categories" }
 export const instant = false
 
+function EditDialog({ category }: { category: { id: string; name: string; description: string | null; is_active: boolean } }) {
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button variant="ghost" size="sm" />}>Edit</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit category</DialogTitle>
+          <DialogDescription>
+            Renaming keeps every existing complaint attached to this category.
+            Deactivating removes it from the student form.
+          </DialogDescription>
+        </DialogHeader>
+        <CategoryForm category={category} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export default async function CategoriesPage() {
   await connection()
   await requireAdmin()
@@ -38,7 +56,8 @@ export default async function CategoriesPage() {
         </div>
       </section>
 
-      <div className="overflow-hidden rounded-md border border-line bg-surface shadow-xs">
+      {/* Design.md §15 — table on md+, stacked cards below 768 px. */}
+      <div className="hidden overflow-hidden rounded-md border border-line bg-surface shadow-xs md:block">
         <table className="w-full text-body">
           <thead className="bg-surface-alt text-meta text-ink-500">
             <tr>
@@ -58,26 +77,27 @@ export default async function CategoriesPage() {
                     {category.is_active ? "Active" : "Inactive"}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <Dialog>
-                    <DialogTrigger render={<Button variant="ghost" size="sm" />}>Edit</DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Edit category</DialogTitle>
-                        <DialogDescription>
-                          Renaming keeps every existing complaint attached to this category.
-                          Deactivating removes it from the student form.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <CategoryForm category={category} />
-                    </DialogContent>
-                  </Dialog>
-                </td>
+                <td className="px-4 py-3 text-right"><EditDialog category={category} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <ul className="flex flex-col gap-2 md:hidden">
+        {categories.map((category) => (
+          <li key={category.id} className="rounded-md border border-line bg-surface p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-body font-medium text-ink-900">{category.name}</span>
+              <span className={category.is_active ? "text-meta text-success-600" : "text-meta text-danger-600"}>
+                {category.is_active ? "Active" : "Inactive"}
+              </span>
+            </div>
+            <p className="mt-1 text-meta text-ink-500">{category.description ?? "No description"}</p>
+            <div className="mt-3 flex justify-end"><EditDialog category={category} /></div>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
