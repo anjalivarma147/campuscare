@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Waves 1–3 complete and verified against live data (`lint + build` green) — ready for the Wave 4 checkpoint |
+| **Status** | Waves 1–4 complete and verified (`lint + build` green) — Wave 5 (Deployment & Documentation) in progress |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -332,11 +332,11 @@
 - **AC:** ☑ Every route has a working error boundary ☑ No raw Postgres/Next errors in UI ☑ Not-found and not-authorized states match `Design.md` §21 ☑ No secrets in logs
 
 ### 4.5 Fix findings + wave gate
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Fix everything 4.1–4.4 found; re-run `lint + build`; confirm no `TODO(phase`/placeholder markers remain.
 - **Result:** Stable app ready to deploy.
 - **Depends on:** 4.1–4.4
-- **AC:** ☑ All findings fixed or explicitly deferred with approval ☑ `lint + build` pass ☑ Zero placeholder markers ☐ **Checkpoint approval received before Wave 5**
+- **AC:** ☑ All findings fixed or explicitly deferred with approval ☑ `lint + build` pass ☑ Zero placeholder markers ☑ **Checkpoint approval received before Wave 5**
 
 ---
 
