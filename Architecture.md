@@ -570,7 +570,7 @@ Supabase (hosted) ◄── server-side supabase-js ──────┘
 campuscare/
 ├── proxy.ts                      # Next 16 route guard (was middleware.ts)
 ├── supabase/
-│   ├── config.toml               # Supabase CLI config
+│   ├── config.jsonc              # Supabase CLI config
 │   └── migrations/               # 00001_extensions … 00005_storage (versioned SQL)
 ├── app/
 │   ├── layout.tsx                # root layout: fonts, providers, Toaster
@@ -593,6 +593,8 @@ campuscare/
 │   ├── ui/                       # shadcn primitives
 │   ├── layout/                   # sidebar, topbar, user-menu, nav-items
 │   ├── complaints/               # status-badge, priority-badge, timeline, filters
+│   ├── auth/ admin/ settings/    # auth forms, admin tables, settings panels
+│   ├── notifications/            # bell popover + notification list
 │   └── charts/                   # recharts wrappers (client)
 ├── lib/
 │   ├── supabase/server.ts        # cookie-session client (server)
@@ -604,9 +606,11 @@ campuscare/
 │   ├── validators/               # shared Zod schemas
 │   ├── constants.ts              # statuses, priorities, transitions map
 │   └── utils.ts
+├── scripts/
+│   └── security-pass.mjs         # Wave 4 attack scenarios (7 + secret-key grep)
 ├── types/database.ts             # generated Supabase types
 ├── docs/                         # (optional) exported diagrams for the report
-├── PRD.md  Architecture.md  Design.md  Rules.md  Tasks.md  PLAN.md
+├── README.md  PRD.md  Architecture.md  Design.md  Rules.md  Tasks.md  PLAN.md
 └── package.json, tsconfig.json, next.config.ts, …
 ```
 
