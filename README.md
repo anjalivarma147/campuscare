@@ -23,7 +23,7 @@ Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · 
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`00001`–`00008`: extensions, schema, triggers, RLS, storage/realtime, category seed, grants, consolidated UPDATE policy).
+Migrations live in `supabase/migrations/` (`00001`–`00009`: extensions, schema, triggers, RLS, storage/realtime, category seed, grants, consolidated UPDATE policy, status RPC).
 
 - Apply to the linked project: `supabase db push --remote` (the hosted project asks for confirmation; review the SQL first).
 - Check advisories: `supabase db advisors --remote`.
