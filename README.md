@@ -58,6 +58,21 @@ One advisor warning remains: **Leaked Password Protection Disabled** — an Auth
 | `npm run build` | Production build (lint + types + prerender) |
 | `npm start` | Serve the production build |
 
+## Deployment (Netlify)
+
+The app deploys to Netlify from `main` with no Next.js-specific config beyond `netlify.toml` (build `npm run build`, publish `.next`, Node 22). Netlify installs its Next.js adapter (@netlify/plugin-nextjs / OpenNext) automatically and supports Next 16 + Cache Components (PPR), Server Actions and `proxy.ts` middleware.
+
+1. Netlify dashboard → **Add new site → Import an existing project** → pick the GitHub repo and confirm the build settings from `netlify.toml`.
+2. **Site configuration → Environment variables** (scope: Production + Preview) — the same three names as `.env.example`:
+   - `NEXT_PUBLIC_SUPABASE_URL` — `https://<production-ref>.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the `sb_publishable_…` key
+   - `SUPABASE_SECRET_KEY` — the `sb_secret_…` key — **server only, never `NEXT_PUBLIC_`**
+   Values live in the Supabase dashboard: **Project Settings → API keys** of the production project.
+3. Deploy. Environment values are injected at build time — changing one requires a redeploy.
+4. HTTPS and per-PR preview URLs are automatic.
+
+CLI alternative: `npm i -g netlify-cli`, `netlify login`, `netlify init`, `netlify env:set <name> <value>`, `netlify deploy --prod`.
+
 ## Security model
 
 `lib/dal.ts` verifies the session with Supabase on every request and reads the role from `profiles`; `proxy.ts` only performs optimistic cookie redirects, never authorization. RLS is the enforcement layer for all data access. `lib/supabase/service.ts` is marked `server-only` and is used only where RLS deliberately blocks a server operation.

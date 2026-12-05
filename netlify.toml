@@ -1,0 +1,11 @@
+# Netlify deployment configuration.
+# Netlify auto-installs the Next.js adapter (@netlify/plugin-nextjs / OpenNext)
+# for Next 13.5+ — do not pin the plugin version; Netlify updates it per build.
+# Next.js 16 + Cache Components (PPR) are fully supported.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

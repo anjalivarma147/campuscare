@@ -36,7 +36,7 @@ CampusCare uses a **three-layer architecture**:
 
 **Why this shape (beginner explanation):**
 - **Layer 1** only *renders* what the user should see. It never decides permissions.
-- **Layer 2** is where your Node.js code runs inside Vercel's servers. It knows who is logged in (from the session cookie), validates input with Zod, and writes to the database. It is the only layer that may use the secret service key.
+- **Layer 2** is where your Node.js code runs inside Netlify's servers. It knows who is logged in (from the session cookie), validates input with Zod, and writes to the database. It is the only layer that may use the secret service key.
 - **Layer 3** is the source of truth. **Row Level Security (RLS)** is a set of rules *inside Postgres* that decide, per row, whether the current user may see or change it. Even if an attacker bypasses Layers 1 and 2 entirely and calls the Supabase REST API directly, the database still refuses.
 
 **Key decision:** there is **no separate backend server** (no Express/Nest). Supabase *is* the backend platform; Next.js provides the server-side logic. This removes an entire server to deploy, secure and maintain.
@@ -64,7 +64,7 @@ CampusCare uses a **three-layer architecture**:
 | **TanStack Table** | Tables | Sorting/filtering/pagination logic for complaint lists |
 | **Sonner** | Toasts | Lightweight, accessible toast notifications |
 | **GitHub** | Version control | Phase-by-phase commits; history = audit trail of the project |
-| **Vercel** | Hosting | First-class Next.js hosting, preview deployments per branch, env var management |
+| **Netlify** | Hosting | First-class Next.js hosting, preview deployments per branch, env var management |
 
 **Explicitly excluded (per project brief):** Express, MongoDB, Firebase, Prisma, tRPC, Redux, CSS-in-JS libraries. Adding any requires written justification and approval (`Rules.md`).
 
@@ -79,7 +79,7 @@ flowchart TB
         BROWSER["supabase-js browser client<br/>(publishable key only)"]
     end
 
-    subgraph Vercel["Vercel — Next.js Server"]
+    subgraph Netlify["Netlify — Next.js Server"]
         PROXY["proxy.ts<br/>optimistic route redirects"]
         RSC["Server Components<br/>(read data)"]
         SA["Server Actions<br/>(mutate data)"]
@@ -452,7 +452,7 @@ Threat → control mapping (beginner explanation included):
 | User promotes self to admin via signup metadata | Role set by DB trigger, `user_metadata` never read for authz | DB |
 | User updates own row's `role` column | `prevent_role_change()` trigger raises exception | DB |
 | Attacker calls Supabase REST API directly with a stolen anon session | RLS still filters every row | DB |
-| Secret key leaks to browser | `server-only` import guard; no `NEXT_PUBLIC_` prefix; Vercel env | Build |
+| Secret key leaks to browser | `server-only` import guard; no `NEXT_PUBLIC_` prefix; Netlify env | Build |
 | Guessable complaint URLs | uuid PKs + RLS filters (existence not revealed) | DB |
 | Attachment link leaks | Private bucket + 15-min signed URLs + folder policies | Storage |
 | Tampered audit trail / feedback | INSERT-only policies | DB |
@@ -516,7 +516,7 @@ $$;
 | Loading | `loading.tsx` per segment | Skeletons matching the final layout |
 | Client-side render error | `error.tsx` | Same boundary |
 
-**Rules:** never `console.log` secrets; never surface raw Postgres/stack traces in production; every Server Action returns a typed result instead of throwing to the UI; unexpected errors are logged to Vercel logs with context (user id, action name — never passwords or full file contents).
+**Rules:** never `console.log` secrets; never surface raw Postgres/stack traces in production; every Server Action returns a typed result instead of throwing to the UI; unexpected errors are logged to Netlify logs with context (user id, action name — never passwords or full file contents).
 
 ---
 
@@ -535,10 +535,10 @@ SUPABASE_SECRET_KEY=sb_secret_...
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Public by design |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Safe — only passes *through* RLS |
-| `SUPABASE_SECRET_KEY` | `lib/supabase/service.ts` only | **Bypasses RLS.** Guarded by `import 'server-only'`; lives in Vercel env; never logged |
+| `SUPABASE_SECRET_KEY` | `lib/supabase/service.ts` only | **Bypasses RLS.** Guarded by `import 'server-only'`; lives in Netlify env; never logged |
 
 - No `SESSION_SECRET` needed — `@supabase/ssr` manages its own cookies.
-- `.env.local` is gitignored; only the two public values are re-entered in Vercel.
+- `.env.local` is gitignored; only the two public values are re-entered in Netlify.
 - `Rules.md` forbids reading `SUPABASE_SECRET_KEY` anywhere except `lib/supabase/service.ts`.
 
 ---
@@ -546,12 +546,12 @@ SUPABASE_SECRET_KEY=sb_secret_...
 ## 18. Deployment Architecture
 
 ```
-GitHub repo ──push──► Vercel (production branch: main)
+GitHub repo ──push──► Netlify (production branch: main)
                         │  · env vars set in dashboard
                         │  · build: next build (TypeScript + ESLint gates)
                         │  · preview URL per pull request
                         ▼
-                     *.vercel.app  ──HTTPS──►  Vercel Edge/Node runtime
+                     *.netlify.app  ──HTTPS──►  Netlify Edge/Node runtime
                                                     │
 Supabase (hosted) ◄── server-side supabase-js ──────┘
    · Auth, Postgres (RLS), Storage, Realtime
@@ -559,7 +559,7 @@ Supabase (hosted) ◄── server-side supabase-js ──────┘
 ```
 
 - **Database changes** are always migration files in git — never hand-edited in the dashboard (except the one-time admin promotion SQL, which is documented in the README).
-- **Environments:** local (`.env.local` + Supabase CLI) → Vercel preview (staging project or branch env) → Vercel production.
+- **Environments:** local (`.env.local` + Supabase CLI) → Netlify preview (staging project or branch env) → Netlify production.
 - **Rollback:** revert the Git commit; database rollbacks use a follow-up migration (never `drop` without approval).
 
 ---

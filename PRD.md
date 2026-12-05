@@ -18,7 +18,7 @@
 
 CampusCare is a modern, secure, responsive web application that simplifies how students submit complaints to their college administration. Students submit complaints with supporting documents, track progress through a visible status lifecycle and receive responses. Administrators review complaints, update statuses, respond, manage students and categories, and monitor statistics.
 
-**Stack (fixed):** Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui + Lucide Icons · Supabase (PostgreSQL, Auth, Storage, Realtime, RLS) · Recharts · GitHub · Vercel.
+**Stack (fixed):** Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui + Lucide Icons · Supabase (PostgreSQL, Auth, Storage, Realtime, RLS) · Recharts · GitHub · Netlify.
 
 **Architecture decision (fixed):** Supabase is the primary backend. No Express server, MongoDB, Firebase or Prisma. Next.js handles the frontend and server-side application logic; Supabase provides database, authentication, storage and backend services. Edge Functions are used only if a specific requirement demands them, with the reason explained and approved first.
 
@@ -61,7 +61,7 @@ Security is enforced at the database (Row Level Security), not in the UI.
 | O3 | Give administration real-time oversight | Dashboard statistics and charts derive from live database queries |
 | O4 | Enforce data privacy at the database level | RLS blocks all cross-student access (verified in the Wave 4 security pass) |
 | O5 | Deliver a polished, commercial-grade UI | Design follows `Design.md` exactly; no dead buttons |
-| O6 | Ship a deployable product | Production URL live on Vercel with passing lint + build |
+| O6 | Ship a deployable product | Production URL live on Netlify with passing lint + build |
 
 ---
 
@@ -135,7 +135,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 |---|---|---|
 | NFR-01 | Security | All tables have RLS enabled before any data is readable; no `service_role` key ever reaches the browser |
 | NFR-02 | Performance | Dashboard and list pages render server-side; first contentful paint < 2 s on broadband; list queries paginated (20/page) |
-| NFR-03 | Availability | 99% during college working hours (bounded by Vercel + Supabase SLAs) |
+| NFR-03 | Availability | 99% during college working hours (bounded by Netlify + Supabase SLAs) |
 | NFR-04 | Accessibility | WCAG 2.1 AA: keyboard navigable, visible focus, labels on all inputs, AA contrast, `prefers-reduced-motion` respected |
 | NFR-05 | Responsiveness | Fully usable at 360 px; tables convert to card lists below 768 px |
 | NFR-06 | Maintainability | Strict TypeScript (`noImplicitAny`), no `any` in exported code, components < ~300 lines, one design system |
@@ -400,7 +400,7 @@ All numbers are computed from real queries (no mock data in production):
 | SR-09 | Feedback cannot be altered | `feedback` INSERT-only + unique constraint |
 | SR-10 | No hardcoded credentials or fake auth | `Rules.md` mandatory rules + code review |
 | SR-11 | Rate limiting | Supabase Auth built-in login/signup rate limits |
-| SR-12 | Secrets in Vercel env only | `.env.local` gitignored; documented in `Architecture.md` §17 |
+| SR-12 | Secrets in Netlify env only | `.env.local` gitignored; documented in `Architecture.md` §17 |
 
 ---
 
@@ -475,7 +475,7 @@ All numbers are computed from real queries (no mock data in production):
 
 ## 24. Project Scope (v1)
 
-**In scope:** authentication, two roles, complaint CRUD (create/read + admin update), attachments, status lifecycle with history, responses, in-app notifications (+Realtime bell), reopen, feedback, student/category management, analytics + CSV, responsive UI, RLS security, Vercel deployment, documentation (ERD/DFD, report, viva prep).
+**In scope:** authentication, two roles, complaint CRUD (create/read + admin update), attachments, status lifecycle with history, responses, in-app notifications (+Realtime bell), reopen, feedback, student/category management, analytics + CSV, responsive UI, RLS security, Netlify deployment, documentation (ERD/DFD, report, viva prep).
 
 ## 25. Out-of-Scope Features (v1)
 

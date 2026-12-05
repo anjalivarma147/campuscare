@@ -347,12 +347,12 @@
 
 ### 5.1 Production Supabase
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
-- **Description:** Create/promote the production Supabase project; apply all migrations from scratch; run advisors; set the three env vars in Vercel.
+- **Description:** Create/promote the production Supabase project; apply all migrations from scratch; run advisors; set the three env vars in Netlify.
 - **Result:** Production backend configured. **CampusCare Production** (`yaojttysmayrpjcntgnq`, `ap-northeast-1`): all 9 migrations applied to the fresh database via `supabase db push` on 5 Dec 2026 (9 rows in `supabase_migrations.schema_migrations`). Verified live: 7 public tables with RLS enabled on every one, 17 policies (2–3 per table), all 6 key functions (`handle_new_user`, `generate_complaint_no`, `validate_complaint_update`, `prevent_role_change`, `set_complaint_status`, `is_admin`), 3 enums, 7 active seeded categories, private `attachments` bucket (5 MB limit, jpeg/png/pdf allowlist), `notifications` in the `supabase_realtime` publication. `supabase db advisors --remote` → **"No issues found"** (0 findings, including no RLS-disabled tables). Repo history contains no `.env` files — only `.env.example`.
 - **Depends on:** Wave 4 approved
-- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☐ Secrets only in Vercel env (env vars land with 5.2) ☑ No env files committed
+- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☐ Secrets only in Netlify env (env vars land with 5.2) ☑ No env files committed
 
-### 5.2 Vercel deployment
+### 5.2 Netlify deployment
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Connect repo, configure build, deploy preview → production, verify HTTPS.
 - **Result:** Live production URL.
