@@ -58,12 +58,12 @@ One advisor warning remains: **Leaked Password Protection Disabled** — an Auth
 | `npm run build` | Production build (lint + types + prerender) |
 | `npm start` | Serve the production build |
 
-## Deployment (Netlify)
+## Deployment (Vercel)
 
-The app deploys to Netlify from `main` with no Next.js-specific config beyond `netlify.toml` (build `npm run build`, publish `.next`, Node 22). Netlify installs its Next.js adapter (@netlify/plugin-nextjs / OpenNext) automatically and supports Next 16 + Cache Components (PPR), Server Actions and `proxy.ts` middleware.
+The app deploys to Vercel from `main` with no custom build config — Vercel auto-detects Next.js (`next build`, Node 22) and supports Next 16 + Cache Components (PPR), Server Actions and `proxy.ts` middleware. No `vercel.json` is needed.
 
-1. Netlify dashboard → **Add new site → Import an existing project** → pick the GitHub repo and confirm the build settings from `netlify.toml`.
-2. **Site configuration → Environment variables** (scope: Production + Preview) — the same three names as `.env.example`:
+1. Vercel dashboard → **Add New → Project** → import the GitHub repo (framework preset: Next.js).
+2. **Settings → Environment Variables** (Production + Preview) — the same three names as `.env.example`:
    - `NEXT_PUBLIC_SUPABASE_URL` — `https://<production-ref>.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the `sb_publishable_…` key
    - `SUPABASE_SECRET_KEY` — the `sb_secret_…` key — **server only, never `NEXT_PUBLIC_`**
@@ -71,7 +71,7 @@ The app deploys to Netlify from `main` with no Next.js-specific config beyond `n
 3. Deploy. Environment values are injected at build time — changing one requires a redeploy.
 4. HTTPS and per-PR preview URLs are automatic.
 
-CLI alternative: `npm i -g netlify-cli`, `netlify login`, `netlify init`, `netlify env:set <name> <value>`, `netlify deploy --prod`.
+CLI alternative: `npm i -g vercel`, `vercel login`, `vercel link`, `vercel env add <name> <production|preview>`, `vercel --prod`.
 
 ## Security model
 

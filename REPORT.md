@@ -72,7 +72,7 @@ exist anywhere in the system (`PRD.md` §5).
 |---|---|
 | NFR-01 Security | RLS enabled on all tables before any data is readable; no `service_role` key ever reaches the browser. |
 | NFR-02 Performance | List/dashboard pages render server-side; lists paginated at 20 per page; first contentful paint target < 2 s on broadband. |
-| NFR-03 Availability | 99% during college working hours (bounded by the Netlify and Supabase SLAs). |
+| NFR-03 Availability | 99% during college working hours (bounded by the Vercel and Supabase SLAs). |
 | NFR-04 Accessibility | WCAG 2.1 AA: keyboard navigable, visible focus, labels on all inputs, AA contrast, `prefers-reduced-motion` respected. |
 | NFR-05 Responsiveness | Fully usable at 360 px; tables convert to card lists below 768 px; sidebar becomes a drawer below 1024 px. |
 | NFR-06 Maintainability | Strict TypeScript, no `any` in exported code, components under ~300 lines, one design system. |
@@ -107,7 +107,7 @@ CampusCare uses a **three-layer architecture** (explained in plain language in
 
 1. **Presentation (client):** Next.js pages, components, forms and charts render what the user
    should see. This layer never decides permissions.
-2. **Application (server):** Next.js Server Components and Server Actions run on Netlify's
+2. **Application (server):** Next.js Server Components and Server Actions run on Vercel's
    servers. They know who is logged in (from the session cookie), re-validate every input with
    Zod, apply business rules and write to the database. This is the only layer that may use the
    secret service key.
@@ -118,7 +118,7 @@ CampusCare uses a **three-layer architecture** (explained in plain language in
 **Stack:** Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 ·
 TypeScript · Tailwind CSS 4 · shadcn/ui · Lucide icons · Supabase (Auth, Postgres, RLS,
 Storage, Realtime) · Recharts · Zod + React Hook Form · TanStack Table · Sonner · date-fns ·
-GitHub · Netlify. Supabase is the **only** backend: no Express, MongoDB, Firebase or Prisma, and
+GitHub · Vercel. Supabase is the **only** backend: no Express, MongoDB, Firebase or Prisma, and
 no Edge Functions in v1.
 
 **Request flow (how a page or action is protected):**
@@ -137,9 +137,9 @@ no Edge Functions in v1.
 6. After a successful write the action calls `revalidatePath()` so lists refresh.
 
 **Diagrams to rehearse:** `Architecture.md` contains the two diagrams you should be able to
-explain aloud — the §3 system flowchart (client → Netlify server → Supabase platform) and the
+explain aloud — the §3 system flowchart (client → Vercel server → Supabase platform) and the
 §10 entity-relationship diagram (the 7 tables and their keys). §18 additionally shows the
-deployment flow (GitHub → Netlify → Supabase). This report references them rather than
+deployment flow (GitHub → Vercel → Supabase). This report references them rather than
 redrawing them.
 
 **Folder structure highlights:** `proxy.ts` (route guard), `app/(auth)`, `app/(student)`,
@@ -464,12 +464,12 @@ in Wave 4 (the security pass runs exactly once). Only what `Tasks.md` records is
 ### Deployment architecture (`Architecture.md` §18)
 
 ```
-GitHub repo ──push──► Netlify (production branch: main)
+GitHub repo ──push──► Vercel (production branch: main)
                         │  · env vars set in the dashboard
                         │  · build: next build (TypeScript + ESLint gates)
                         │  · preview URL per pull request
                         ▼
-                     *.netlify.app  ──HTTPS──►  Netlify Edge/Node runtime
+                     *.vercel.app   ──HTTPS──►  Vercel Edge/Node runtime
                                                     │
 Supabase (hosted) ◄── server-side supabase-js ──────┘
    · Auth, Postgres (RLS), Storage, Realtime
@@ -488,7 +488,7 @@ database rollbacks are follow-up migrations, never an unapproved `drop`.
   extensions, schema, triggers, RLS, storage/realtime, category seed, grants, the consolidated
   UPDATE policy and the status RPC — giving RLS-enabled tables and the full trigger set on a
   fresh database.
-- **Netlify hosts the Next.js application** with exactly three environment variables:
+- **Vercel hosts the Next.js application** with exactly three environment variables:
   - `NEXT_PUBLIC_SUPABASE_URL` — client-safe by design
   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — client-safe; only ever passes *through* RLS
   - `SUPABASE_SECRET_KEY` — **server-only**, never carries the `NEXT_PUBLIC_` prefix, read only
@@ -553,7 +553,7 @@ SSO, PDF reports (CSV only) and Edge Functions.
   exactly what security check **S1** proved (0 rows across five tables).
 - **Defence in depth:** the three layers fail safely independently — `proxy.ts` for a fast
   redirect, `requireAdmin()` for a friendly `forbidden`, and RLS as the final authority. The
-  service key that *can* bypass RLS is `server-only`, lives in Netlify's environment and was
+  service key that *can* bypass RLS is `server-only`, lives in Vercel's environment and was
   proven absent from the client bundle by check **X1**.
 - **Append-only guarantees** are also policies: `complaint_history` and `feedback` have no
   UPDATE or DELETE policy for anyone — check **S5** confirmed edits affect 0 rows.

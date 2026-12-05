@@ -45,6 +45,3 @@ skills-lock.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# netlify
-.netlify

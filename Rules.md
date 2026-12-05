@@ -12,7 +12,7 @@
 
 ## 1. Technology Rules
 
-1. **Fixed stack only:** Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui + Lucide + Supabase (Postgres/Auth/Storage/Realtime/RLS) + Recharts + Zod + React Hook Form + Sonner + TanStack Table + date-fns + GitHub + Netlify.
+1. **Fixed stack only:** Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui + Lucide + Supabase (Postgres/Auth/Storage/Realtime/RLS) + Recharts + Zod + React Hook Form + Sonner + TanStack Table + date-fns + GitHub + Vercel.
 2. 🚫 **Never add a dependency** without stating its purpose and getting approval. Check first if it already exists in `package.json`.
 3. 🚫 **Never introduce** Express, Nest, MongoDB, Firebase, Prisma, tRPC, Redux, or a second backend platform. If a requirement genuinely forces it, **stop, explain why, and wait for approval** (`Architecture.md` §2).
 4. Supabase Edge Functions: **not used in v1.** Propose one only with a written justification.
