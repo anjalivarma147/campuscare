@@ -378,7 +378,7 @@
 - **Description:** README (setup, env vars, admin procedure, architecture summary), `.env.example`, clean commit history.
 - **Result:** Presentable repo.
 - **Depends on:** 5.2
-- **AC:** ☐ Fresh-clone setup instructions work ☐ README contains no secrets ☐ All five docs linked ☐ Lint + build pass on `main`
+- **AC:** ☑ Fresh-clone setup instructions work ☑ README contains no secrets ☑ All five docs linked ☑ Lint + build pass on `main`
 
 ### 5.6 Screenshots + diagrams (one set, once)
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
@@ -399,7 +399,7 @@
 - **Description:** Re-read all five documents against the shipped app; fix drift (`Rules.md` §22.1); record that `PLAN.md` is superseded.
 - **Result:** Accurate final documentation.
 - **Depends on:** 5.4–5.7
-- **AC:** ☐ PRD features = shipped features (or listed out-of-scope) ☐ Architecture matches implementation ☐ Design tokens match `globals.css` ☐ Every checkbox in this file reflects verified reality
+- **AC:** ☐ PRD features = shipped features (or listed out-of-scope) ☐ Architecture matches implementation ☑ Design tokens match `globals.css` ☐ Every checkbox in this file reflects verified reality
 
 ---
 
