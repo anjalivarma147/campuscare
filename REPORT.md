@@ -124,9 +124,10 @@ no Edge Functions in v1.
 **Request flow (how a page or action is protected):**
 
 1. The browser sends the request with an httpOnly session cookie (managed by `@supabase/ssr`).
-2. `proxy.ts` (Next 16's renamed middleware) checks only whether a cookie exists and performs
-   *optimistic* redirects — it runs no database queries and is explicitly not the authorization
-   solution.
+2. `proxy.ts` (Next 16's renamed middleware) refreshes an expired session cookie (the only
+   place Next.js can persist a rotated session — Server Components cannot save cookies) and
+   performs *optimistic* redirects: it never decides authorization, which is explicitly
+   `lib/dal.ts`'s job.
 3. The page or Server Action calls the Data Access Layer (`lib/dal.ts`): `requireUser()` or
    `requireAdmin()`. Sensitive checks call Supabase `auth.getUser()` (server-verified) and read
    `profiles.role` from the database — never a client claim.
@@ -229,7 +230,7 @@ every request (`Architecture.md` §8), each sufficient on its own to fail safely
 
 | Layer | What it checks | Where | Cost |
 |---|---|---|---|
-| L1 — Route guard | Is a session cookie present? Right role for this URL prefix? | `proxy.ts` (optimistic only, no DB queries) | none |
+| L1 — Route guard | Is a usable session present (refreshed if expired)? | `proxy.ts` (refresh + optimistic; no authorization) | ~0; network only when the token expired |
 | L2 — Application | Real user + role read from the database (`auth.getUser()` + `profiles.role`), Zod-valid input | `lib/dal.ts` `requireUser()` / `requireAdmin()` in every page and Server Action | 1 query |
 | L3 — Database | Per-row permissions and transition rules | RLS policies + triggers | per query |
 
@@ -527,8 +528,8 @@ SSO, PDF reports (CSV only) and Edge Functions.
 - **Next.js 16 App Router with Server Components for reads and Server Actions for writes**
   (ADR-2): less boilerplate than hand-written REST routes, native form integration via
   `useActionState`, and built-in CSRF protection through Next.js origin checks.
-- **`proxy.ts`** is Next 16's renamed middleware; it handles cookie-only optimistic redirects and
-  deliberately does no authorisation (ADR-14, ADR-5).
+- **`proxy.ts`** is Next 16's renamed middleware; it refreshes expired session cookies and
+  performs optimistic redirects, and deliberately does no authorisation (ADR-14, ADR-5).
 - **Zod schemas shared by client and server** mean field rules are written once and the server's
   verdict always wins (ADR-12).
 - **shadcn/ui** components are copied into the repo and owned by the project, so they can be
@@ -571,7 +572,8 @@ SSO, PDF reports (CSV only) and Edge Functions.
    run in the Supabase SQL Editor. No code path, form field or API can do it (FR-18).
 5. **One login page, no role selector** — after login the server reads `profiles.role` and
    redirects to `/dashboard` or `/admin`; a selector would leak which emails are admins.
-6. **Three enforcement layers per request:** `proxy.ts` optimistically redirects, then
+6. **Three enforcement layers per request:** `proxy.ts` refreshes the session and
+   optimistically redirects, then
    `requireAdmin()` in every admin page and Server Action (checked with server-verified
    `auth.getUser()`), then RLS `is_admin()` policies on the data itself.
 7. **Evidence:** check **S7** — a student visiting `/admin` saw no admin content and was

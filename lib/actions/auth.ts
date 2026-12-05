@@ -93,6 +93,15 @@ export async function registerAction(
   })
 
   if (error) {
+    // Surface the one failure the user can actually act on (Supabase's
+    // built-in email sender is rate-limited); everything else keeps the
+    // generic message so the form never reveals whether an email exists.
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      return {
+        error:
+          "Too many sign-up attempts. Wait a few minutes before trying again.",
+      }
+    }
     return { error: "Could not create the account. Try a different email." }
   }
 

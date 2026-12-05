@@ -49,7 +49,7 @@
 
 1. Route groups `(auth)`, `(student)`, `(admin)` organize layouts — do not put URLs in folder names.
 2. Auth checks live in **pages and Server Actions** via `lib/dal.ts`, never only in layouts (layouts don't re-render on navigation).
-3. `proxy.ts` (Next 16 name — 🚫 never `middleware.ts`) does **cookie-only optimistic redirects**; no DB queries inside it.
+3. `proxy.ts` (Next 16 name — 🚫 never `middleware.ts`) does **session refresh + optimistic redirects**; it makes no authorization decisions inside it.
 4. Server Actions: `'use server'` at top, always call `requireUser()/requireAdmin()` first, always re-validate input with Zod, always `revalidatePath()` after a successful write.
 5. Use `loading.tsx` / `error.tsx` / `not-found.tsx` per segment as specified; never render raw error messages to users.
 6. Read the bundled docs (`node_modules/next/dist/docs/`) before using any Next API — this version has breaking changes from older tutorials.
@@ -103,7 +103,7 @@
 
 ## 11. Authorization Rules
 
-1. Three layers always present: `proxy.ts` (optimistic) → `requireUser()/requireAdmin()` (authoritative) → RLS (final). Removing any layer requires approval.
+1. Three layers always present: `proxy.ts` (refresh + optimistic) → `requireUser()/requireAdmin()` (authoritative) → RLS (final). Removing any layer requires approval.
 2. 🚫 **Never trust client-side role information** for any decision (hidden buttons are UX, not security).
 3. Every Server Action begins with an authorization check — no exceptions, including "internal-looking" helpers.
 4. Students: only their own rows. Admins: all rows for read/manage. Both: only their own profile writes (except admin toggling `is_active`).

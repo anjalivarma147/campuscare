@@ -80,7 +80,7 @@ flowchart TB
     end
 
     subgraph Netlify["Netlify — Next.js Server"]
-        PROXY["proxy.ts<br/>optimistic route redirects"]
+        PROXY["proxy.ts<br/>session refresh + optimistic redirects"]
         RSC["Server Components<br/>(read data)"]
         SA["Server Actions<br/>(mutate data)"]
         DAL["lib/dal.ts<br/>requireUser / requireAdmin"]
@@ -221,7 +221,7 @@ Login form ──► supabase.auth.signInWithPassword()
                                         │
                           @supabase/ssr writes httpOnly session cookies
                                         │
-Every request ──► proxy.ts (cookie exists?) ──► page/action
+Every request ──► proxy.ts (refresh session cookie) ──► page/action
                                         │
                           DAL: auth.getUser() (server-verified)
                                         │
@@ -234,7 +234,7 @@ Every request ──► proxy.ts (cookie exists?) ──► page/action
 3. **Role lives in `profiles.role`, never in `user_metadata`** — Supabase's `user_metadata` is *writable by the user*, so any JWT claim derived from it is attacker-controlled. `profiles.role` is a table column behind RLS + a `prevent_role_change()` trigger.
 4. **Single login page** — the server decides the redirect after reading the role; no role selector in the UI.
 5. **Admin bootstrap = one-time SQL** (confirmed) — see `PRD.md §20`. No code path in the app can create an admin.
-6. **Next 16 `proxy.ts`** performs *optimistic* redirects only (reads cookie, no database queries) — per official docs it must not be used as the authorization solution.
+6. **Next 16 `proxy.ts`** refreshes the session cookie when it is expired — the only place Next.js can persist a rotated session (Server Components cannot save cookies) — and performs *optimistic* redirects (is any session present?). It never decides authorization: per official docs it must not be used as the authorization solution.
 
 ---
 
@@ -244,7 +244,7 @@ Three independent layers (any one of them alone is insufficient):
 
 | Layer | What it checks | Where | Cost |
 |---|---|---|---|
-| **L1 — Route guard** | Is a session cookie present? Right role for this URL prefix? | `proxy.ts` | ~0 (no I/O) |
+| **L1 — Route guard** | Is a usable session present (refreshed if expired)? Role is checked in L2 | `proxy.ts` | ~0; network only when the token expired |
 | **L2 — Application** | Real user + role from DB; Zod-valid input | `lib/dal.ts` + every Server Action | 1 query |
 | **L3 — Database** | Row-level permissions + transition rules | RLS policies + triggers | per query |
 
@@ -447,7 +447,7 @@ Threat → control mapping (beginner explanation included):
 | Threat | Control | Layer |
 |---|---|---|
 | Student reads someone else's complaint | RLS `student_id = auth.uid()` | DB |
-| Student opens `/admin` | `proxy.ts` redirect + `requireAdmin()` | App |
+| Student opens `/admin` | `requireAdmin()` redirect (proxy only when no session) | App |
 | Student calls an admin Server Action | `requireAdmin()` returns `forbidden` | App |
 | User promotes self to admin via signup metadata | Role set by DB trigger, `user_metadata` never read for authz | DB |
 | User updates own row's `role` column | `prevent_role_change()` trigger raises exception | DB |
@@ -624,7 +624,7 @@ campuscare/
 | ADR-2 | Server Components for reads, Server Actions for writes | REST route handlers everywhere | Less boilerplate, CSRF-safe by default, forms integrate natively | An external (non-browser) API consumer exists |
 | ADR-3 | Role in `profiles.role` + trigger, not JWT metadata | `app_metadata` claims | Column is behind RLS and trigger-protected; claims can be stale; brief demands trusted server-side control | Never (v1/v2) |
 | ADR-4 | Business rules (ID generation, transitions, history) in DB triggers | App-only validation | Cannot be bypassed by direct API calls; single source of truth | Never |
-| ADR-5 | 3-layer authorization (proxy → DAL → RLS) | Any single layer | Each layer fails safely on its own; official Next 16 guidance says proxy is optimistic only | Never |
+| ADR-5 | 3-layer authorization (proxy → DAL → RLS) | Any single layer | Each layer fails safely on its own; proxy refreshes sessions but stays optimistic about authorization | Never |
 | ADR-6 | `complaint_history` as a 7th append-only table | Status column only, or JSON log | Enables the student timeline + accountability; queryable; tamper-proof | Never |
 | ADR-7 | Attachments as `jsonb` paths on `complaints` | Separate `attachments` table | Always read with the parent; avoids a join with no query benefit | File-level metadata queries are needed |
 | ADR-8 | Private storage bucket + 15-min signed URLs | Public bucket | Complaint documents are sensitive; links must expire | Never |

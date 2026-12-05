@@ -75,4 +75,4 @@ CLI alternative: `npm i -g netlify-cli`, `netlify login`, `netlify init`, `netli
 
 ## Security model
 
-`lib/dal.ts` verifies the session with Supabase on every request and reads the role from `profiles`; `proxy.ts` only performs optimistic cookie redirects, never authorization. RLS is the enforcement layer for all data access. `lib/supabase/service.ts` is marked `server-only` and is used only where RLS deliberately blocks a server operation.
+`lib/dal.ts` verifies the session with Supabase on every request and reads the role from `profiles`; `proxy.ts` refreshes the session cookie and performs optimistic redirects, never authorization. RLS is the enforcement layer for all data access. `lib/supabase/service.ts` is marked `server-only` and is used only where RLS deliberately blocks a server operation.
