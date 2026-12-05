@@ -350,21 +350,21 @@
 - **Description:** Create/promote the production Supabase project; apply all migrations from scratch; run advisors; set the three env vars in Vercel.
 - **Result:** Production backend configured. **CampusCare Production** (`yaojttysmayrpjcntgnq`, `ap-northeast-1`): all 9 migrations applied to the fresh database via `supabase db push` on 5 Dec 2026 (9 rows in `supabase_migrations.schema_migrations`). Verified live: 7 public tables with RLS enabled on every one, 17 policies (2–3 per table), all 6 key functions (`handle_new_user`, `generate_complaint_no`, `validate_complaint_update`, `prevent_role_change`, `set_complaint_status`, `is_admin`), 3 enums, 7 active seeded categories, private `attachments` bucket (5 MB limit, jpeg/png/pdf allowlist), `notifications` in the `supabase_realtime` publication. `supabase db advisors --remote` → **"No issues found"** (0 findings, including no RLS-disabled tables). Repo history contains no `.env` files — only `.env.example`.
 - **Depends on:** Wave 4 approved
-- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☐ Secrets only in Vercel env (env vars land with 5.2) ☑ No env files committed
+- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☑ Secrets only in Vercel env (3 vars set for production + preview on 5 Dec 2026 and verified via `vercel env pull`; `SUPABASE_SECRET_KEY` auto-marked sensitive; local `.env.local` holds dev-project keys only and is gitignored) ☑ No env files committed
 
 ### 5.2 Vercel deployment
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Connect repo, configure build, deploy preview → production, verify HTTPS.
-- **Result:** Live production URL.
+- **Result:** Live production URL `https://campuscare-psi-self.vercel.app` (project `anjalivarma147/campuscare`, first production build 58 s → Ready). Anonymous `/admin`, `/dashboard` redirect to `/login`; authenticated student session renders `/dashboard`, `/complaints/new`, `/notifications` over HTTPS; student `/admin` shows the PPR redirect instruction to `/dashboard` with zero admin content (production re-check of S7). A CLI-created preview deployment (`campuscare-6hbfubt6o…`) is Ready and serves the real app through `vercel curl`.
 - **Depends on:** 5.1
-- **AC:** ☐ Production build passes lint + TS ☐ Landing, login, dashboards load over HTTPS ☐ Preview deployment works for a PR
+- **AC:** ☑ Production build passes lint + TS (Next 16.4.6, 19 routes, `npm run lint && npm run build` green on `main`) ☑ Landing, login, dashboards load over HTTPS (real session test against production: signup → session cookie → `/dashboard` 200 with "Welcome back") ☐ Preview deployment works for a PR — CLI preview verified, but `vercel git connect` fails with API 400: the **Vercel GitHub App is not installed** on the GitHub account (browser step, owner action required)
 
 ### 5.3 Supabase production configuration
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Auth settings (password policy, email templates, redirect allowlist for the production domain), storage lifecycle, promote the admin account using the documented procedure.
-- **Result:** Hardened backend config.
+- **Result:** Hardened backend config, applied via the Supabase management API on 5 Dec 2026: `site_url` = `https://campuscare-psi-self.vercel.app`, `uri_allow_list` = `https://campuscare-psi-self.vercel.app/**`, `password_min_length` = 8 (matches the shared Zod rule), `mailer_autoconfirm` stays `true` (no SMTP — README §Email confirmation limitation). `password_hibp_enabled` rejected with **HTTP 402** (HaveIBeenPwned is a Pro-plan feature) → documented in README; password shape rules cover it on the free plan. No storage lifecycle rule needed: ADR-11 retains all complaint data and the private-bucket policy (5 MB, jpeg/png/pdf) was verified in 5.1.
 - **Depends on:** 5.1
-- **AC:** ☐ Redirect allowlist includes production URL ☐ Password rules enforced ☐ Admin promotion re-verified on production ☐ Email/SMTP limitations noted in README
+- **AC:** ☑ Redirect allowlist includes production URL (verified by GET after PATCH) ☑ Password rules enforced (Zod ≥ 8 chars + letter + digit in the app; GoTrue `password_min_length` = 8 server-side) ☑ Admin promotion re-verified on production (documented `UPDATE profiles SET role='admin'` executed against the production DB → admin dashboard rendered over HTTPS with its stats → user removed again; production left at 0 users) ☑ Email/SMTP limitations noted in README
 
 ### 5.4 Production smoke test
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
