@@ -36,7 +36,7 @@ export async function loginAction(
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email.trim().toLowerCase(),
     password: parsed.data.password,
   })
@@ -45,9 +45,13 @@ export async function loginAction(
   // the login page must not reveal which addresses are registered.
   if (error) return { error: "Email or password is incorrect." }
 
+  // Scope to the session user: the profiles policy also lets admins read every
+  // row, so an unscoped maybeSingle() fails with PGRST116 as soon as a second
+  // profile exists and the account would look inactive.
   const { data: profile } = await supabase
     .from("profiles")
     .select("role, is_active")
+    .eq("id", data.user.id)
     .maybeSingle()
 
   if (!profile?.is_active) {

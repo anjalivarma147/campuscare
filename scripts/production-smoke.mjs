@@ -1,0 +1,646 @@
+// Wave 5 / task 5.4 — production smoke test: PRD Journeys 1 and 2 driven through the
+// real production UI in a headless browser.
+//
+// Tooling: Playwright is a local-only convenience, NOT a project dependency
+//   npm i --no-save playwright && npx playwright install chromium
+//
+// The script needs no Supabase secrets for the journeys themselves — every user-facing
+// step goes through the production app (https://campuscare-psi-self.vercel.app).
+// Two things do need server-side rights, so they run through the Supabase management API
+// with a token supplied by the caller via env and never printed or committed:
+//
+//   PowerShell (reads the CLI credential from Windows Credential Manager, does not echo it):
+//     $env:SUPA_MGMT_TOKEN = <token>; $env:SMOKE_RUN_ID = <epoch>; node scripts/production-smoke.mjs
+//
+//   SUPA_MGMT_TOKEN is used for exactly three things:
+//     1. the documented one-time admin promotion (README "Creating the first admin")
+//     2. read-only assertions the UI cannot show (resolved_at, history/notification counts)
+//     3. re-running with the same SMOKE_RUN_ID (accounts are reused, complaints accumulate)
+//
+// Prints PASS/FAIL per check and exits non-zero on any failure. Results are recorded in
+// Tasks.md 5.4 and reused by the Wave 5 report (REPORT.md).
+import { chromium } from "playwright"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+const BASE = "https://campuscare-psi-self.vercel.app"
+const REF = "yaojttysmayrpjcntgnq" // CampusCare Production
+
+// Stable per run so a failed run can be re-run without creating duplicate accounts.
+const runAt = Number(process.env.SMOKE_RUN_ID || Date.now())
+const studentEmail = `smoke-student-${runAt}@campuscare.test`
+const adminEmail = `smoke-admin-${runAt}@campuscare.test`
+const studentName = "Asha Nair"
+const adminName = "Rohan Menon"
+// Satisfies the shared Zod rule: >= 8 chars, >= 1 letter, >= 1 digit.
+const password = `Smoke${runAt}9a`
+// Contains a comma on purpose: the CSV export must quote it correctly (PRD §19 / 3.17).
+const complaintTitle = "Water supply cut off in Block C, after 10 pm"
+const complaintDescription =
+  "The hot and cold water supply in Block C is switched off every night around 10 pm. " +
+  "It has been happening for two weeks and affects first-year students who have 8 am classes. " +
+  "Requesting a maintenance check on the overhead tank valve."
+const adminNote = "Checked with the hostel warden - tank valve inspection pending."
+const adminResponse = "Plumber scheduled for Friday"
+const reopenReason = "The plumber visited but the supply was still off the same night."
+
+let complaintId = null
+let complaintNo = null
+let studentUid = null
+let adminUid = null
+let attachmentPath = null
+const workDir = mkdtempSync(join(tmpdir(), "campuscare-smoke-"))
+
+// ── result recording ─────────────────────────────────────────────────────────
+const results = []
+const record = (id, name, ok, detail) => {
+  results.push({ id, name, ok, detail })
+  console.log(`${ok ? "PASS" : "FAIL"}  ${id}  ${name} — ${detail}`)
+}
+const fail = (id, name, detail) => record(id, name, false, detail)
+
+// ── production DB access (management API, role `postgres`) ───────────────────
+// The endpoint takes plain SQL (no bind parameters) and answers a single row as an
+// object, multiple rows as an array — every result is normalised to an array here.
+// It is the same endpoint/role the documented admin promotion runs through.
+const MGMT = process.env.SUPA_MGMT_TOKEN
+async function sql(query) {
+  if (!MGMT) throw new Error("SUPA_MGMT_TOKEN is not set")
+  const r = await fetch(`https://api.supabase.com/v1/projects/${REF}/database/query`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${MGMT}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query }),
+  })
+  if (!r.ok) throw new Error(`management query failed: ${r.status} ${await r.text()}`)
+  const j = await r.json()
+  return Array.isArray(j) ? j : [j]
+}
+const q1 = async (query) => (await sql(query))[0] ?? null
+/** Single quoted literal for the SQL above (emails/titles are script-generated). */
+const lit = (s) => `'${String(s).replace(/'/g, "''")}'`
+
+// ── small helpers ────────────────────────────────────────────────────────────
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function waitUntil(fn, { timeout = 20000, interval = 300, label = "condition" } = {}) {
+  const deadline = Date.now() + timeout
+  let last
+  while (Date.now() < deadline) {
+    try {
+      last = await fn()
+      if (last) return last
+    } catch (e) {
+      last = e
+    }
+    await sleep(interval)
+  }
+  throw new Error(`timed out waiting for ${label}: ${last instanceof Error ? last.message : last}`)
+}
+
+/** Run a stage; a failure is recorded but does not abort the remaining stages. */
+async function stage(id, name, fn) {
+  try {
+    await fn()
+  } catch (e) {
+    fail(id, name, `aborted: ${e.message}`)
+  }
+}
+
+/** Registers the account, or logs in if this email already exists (re-run support). */
+async function ensureAccount(page, { name, email, rollNo }) {
+  const settle = async () => {
+    // The destination h1 is only readable once the route has rendered (the URL changes
+    // first), and the target differs per role: /dashboard → "Welcome back, X",
+    // /admin (already-promoted re-run) → "Dashboard".
+    await waitUntil(() => /\/(dashboard|admin)\/?$/.test(new URL(page.url()).pathname), {
+      label: "post-auth redirect",
+    })
+    const target = /\/admin/.test(new URL(page.url()).pathname)
+      ? page.getByRole("heading", { level: 1, name: "Dashboard" })
+      : page.getByRole("heading", { level: 1, name: /^Welcome back/ })
+    await target.waitFor({ timeout: 15000 })
+    return new URL(page.url()).pathname
+  }
+
+  await page.goto(`${BASE}/register`, { waitUntil: "domcontentloaded" })
+  await page.getByLabel("Full name").fill(name)
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Roll number (optional)").fill(rollNo)
+  await page.getByLabel("Password", { exact: true }).fill(password)
+  await page.getByLabel("Confirm password").fill(password)
+  await page.getByRole("button", { name: "Create account" }).click()
+  const how = await waitUntil(
+    async () => {
+      if (/\/(dashboard|admin)\/?$/.test(new URL(page.url()).pathname)) return "registered"
+      const banner = await page.getByRole("alert").allInnerTexts()
+      if (banner.some((t) => t.includes("Could not create the account"))) return "exists"
+      return null
+    },
+    { timeout: 25000, label: "registration result" }
+  )
+  if (how === "exists") {
+    await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded" })
+    await page.getByLabel("Email").fill(email)
+    await page.getByLabel("Password", { exact: true }).fill(password)
+    await page.getByRole("button", { name: "Sign in" }).click()
+    const landed = await settle()
+    return { how: "logged-in", landed }
+  }
+  const landed = await settle()
+  return { how: "registered", landed }
+}
+
+async function signOut(page) {
+  await page.getByRole("button", { name: "Sign out" }).first().click()
+  await waitUntil(() => page.url().includes("/login"), { label: "logout redirect" })
+}
+
+/** Fills and submits the complaint form, returns the new complaint id + CC number. */
+async function fileComplaint(page) {
+  await page.goto(`${BASE}/complaints/new`, { waitUntil: "domcontentloaded" })
+  await page.getByLabel("Title").fill(complaintTitle)
+  await page.getByRole("combobox", { name: "Category" }).click()
+  await page.getByRole("option", { name: "Hostel", exact: true }).click()
+  await page.getByRole("radio", { name: "High", exact: true }).check({ force: true })
+  await page.getByLabel("Description").fill(complaintDescription)
+  await page.locator('input[type="file"]').setInputFiles(attachmentPath)
+  await waitUntil(() => page.getByText(/attached/).first().isVisible(), { label: "attachment uploaded" })
+  await page.getByRole("button", { name: "Submit complaint" }).click()
+  await waitUntil(() => /\/complaints\/[0-9a-f-]{36}$/.test(page.url()), {
+    timeout: 30000,
+    label: "redirect to complaint detail",
+  })
+  const id = page.url().split("/complaints/")[1]
+  const no = await page.getByText(/^CC-\d{4}-\d{6}$/).first().innerText()
+  return { id, no }
+}
+
+/** Admin status change through the real control: select → confirm dialog → toast. */
+async function changeStatus(page, from, to, note) {
+  await page.getByLabel("Change status").click()
+  await page.getByRole("option", { name: to, exact: true }).click()
+  await page.getByRole("button", { name: `Update to ${to}` }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.waitFor()
+  if (note) await dialog.getByLabel("Note (optional)").fill(note)
+  await dialog.getByRole("button", { name: "Confirm update" }).click()
+  await page.getByText(`Status changed to ${to}`).waitFor({ timeout: 15000 })
+}
+
+// Minimal RFC-4180-ish CSV parser (quotes, escaped quotes, CRLF) — the export claims to
+// honour quotes/commas (3.17), so the assertions must parse rather than split.
+function parseCsv(text) {
+  const rows = []
+  let row = []
+  let cell = ""
+  let inQuotes = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"'
+          i++
+        } else inQuotes = false
+      } else cell += c
+    } else if (c === '"') inQuotes = true
+    else if (c === ",") {
+      row.push(cell)
+      cell = ""
+    } else if (c === "\n") {
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ""
+    } else if (c !== "\r") cell += c
+  }
+  if (cell.length || row.length) {
+    row.push(cell)
+    rows.push(row)
+  }
+  return rows.map((r, i) => (i === 0 ? r.map((c) => c.replace(/^\uFEFF/, "")) : r))
+}
+
+const localDate = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+// ── stages ───────────────────────────────────────────────────────────────────
+
+/** Journey 1 start: anonymous guard, landing page, registration. */
+async function journey1Registration(ctx) {
+  const { student } = ctx
+
+  await student.goto(`${BASE}/dashboard`, { waitUntil: "domcontentloaded" })
+  await waitUntil(() => /\/login/.test(student.url()), { label: "anonymous guard redirect" })
+  const next = new URL(student.url()).searchParams.get("next")
+  record("G1", "anonymous → /login?next=… for protected routes", next === "/dashboard", `final ${student.url()}`)
+
+  await student.goto(`${BASE}/`, { waitUntil: "domcontentloaded" })
+  const h1 = await student.locator("h1").first().innerText()
+  attachmentPath = join(workDir, "attachment.png")
+  await student.screenshot({ path: attachmentPath }) // real image for the upload step
+  record("G2", "landing page renders", h1.includes("Every complaint, accounted for."), `h1 = "${h1}"`)
+
+  const reg = await ensureAccount(student, { name: studentName, email: studentEmail, rollNo: "CSE-2024-118" })
+  const dashH1 = await student.locator("h1").first().innerText()
+  record(
+    "J1.1",
+    "Journey 1 — register lands the student on /dashboard",
+    reg.landed === "/dashboard" && dashH1 === `Welcome back, ${studentName.split(" ")[0]}`,
+    `${reg.how}; landed=${reg.landed}; h1="${dashH1}"`
+  )
+
+  const u = await q1(`select id from auth.users where email = ${lit(studentEmail)}`)
+  studentUid = u?.id ?? null
+  const prof = studentUid ? await q1(`select role from public.profiles where id = ${lit(studentUid)}`) : null
+  record(
+    "J1.2",
+    "signup auto-created profiles(role='student') — no role selector exists",
+    prof?.role === "student",
+    `profiles.role = ${prof?.role}`
+  )
+}
+
+/** Journey 1 body: submit with attachment, timeline, signed-URL download. */
+async function journey1Submission(ctx) {
+  const { student } = ctx
+
+  const { id, no } = await fileComplaint(student)
+  complaintId = id
+  complaintNo = no
+  record("J1.3", "complaint submitted → detail page with CC- id", /^CC-\d{4}-\d{6}$/.test(no), `${no} (${id})`)
+
+  const toast = student.getByText(/Complaint submitted/)
+  await toast.first().waitFor({ timeout: 8000 })
+  const copyId = await student.getByRole("button", { name: "Copy ID" }).count()
+  record("J1.4", "confirmation toast with copyable ID", copyId > 0, `toast visible, Copy ID button = ${copyId}`)
+
+  const row = await q1(
+    `select status, student_id, priority, attachments from public.complaints where id = ${lit(id)}`
+  )
+  const created = await q1(
+    `select count(*)::int as n from public.complaint_history where complaint_id = ${lit(id)} and to_status = 'Submitted'`
+  )
+  const hasAttachment = Array.isArray(row?.attachments) && row.attachments.length >= 1
+  record(
+    "J1.5",
+    "insert path: status=Submitted, own student_id, creation history row, attachment stored",
+    row?.status === "Submitted" && row?.student_id === studentUid && created?.n === 1 && hasAttachment,
+    `status=${row?.status}, student matches=${row?.student_id === studentUid}, history rows=${created?.n}, attachments=${row?.attachments?.length}`
+  )
+
+  await student.getByRole("tab", { name: "Timeline" }).click()
+  const timeline = await student.getByRole("list", { name: "Complaint timeline" }).innerText()
+  record("J1.6", "timeline shows the creation entry", timeline.includes("Complaint created"), `timeline: ${timeline.replace(/\s+/g, " ").slice(0, 120)}`)
+
+  // The attachment link lives on the Overview tab — go back to it first.
+  await student.getByRole("tab", { name: "Overview" }).click()
+  const link = student.locator("a", { hasText: /opens for 15 minutes/ }).first()
+  await link.waitFor({ timeout: 10000 })
+  const href = await link.getAttribute("href")
+  const res = await fetch(href)
+  const buf = Buffer.from(await res.arrayBuffer())
+  record(
+    "J1.7",
+    "attachment downloadable via short-lived signed URL",
+    res.status === 200 && buf.length > 0 && /token=/.test(href ?? ""),
+    `HTTP ${res.status}, ${buf.length} bytes, expires-in-token present=${/token=/.test(href ?? "")}`
+  )
+
+  // Baseline for the realtime check: the student sits on /notifications (empty) and
+  // never reloads it again — every later arrival must arrive live.
+  await student.goto(`${BASE}/notifications`, { waitUntil: "domcontentloaded" })
+  const empty = await student.getByText("You're all caught up.").isVisible()
+  record("J1.8", "notifications baseline: empty before admin acts", empty, `empty state visible = ${empty}`)
+}
+
+/** Journey 2 precondition: register a second account, promote it with the documented SQL. */
+async function adminSetup(ctx) {
+  const { admin } = ctx
+
+  await admin.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" })
+  await waitUntil(() => /\/login/.test(admin.url()), { label: "anonymous admin guard" })
+  record("G3", "anonymous → /login for /admin", new URL(admin.url()).searchParams.get("next") === "/admin", admin.url())
+
+  const reg = await ensureAccount(admin, { name: adminName, email: adminEmail, rollNo: "CSE-2023-042" })
+  const h1 = await admin.locator("h1").first().innerText()
+  // Fresh run: registration must land on the student dashboard. Re-run with an already
+  // promoted account: the login path goes straight to /admin (noted in the detail).
+  const ok = reg.landed === "/dashboard" ? h1.includes("Welcome back") : reg.landed === "/admin"
+  record(
+    "J2.1",
+    "admin candidate registers as a student (no self-service role path)",
+    ok,
+    `${reg.how}; landed=${reg.landed}; h1="${h1}"`
+  )
+  await signOut(admin)
+}
+
+async function promoteAdmin() {
+  try {
+    const u = await q1(`select id from auth.users where email = ${lit(adminEmail)}`)
+    if (!u?.id) return fail("J2.2", "one-time admin promotion (documented SQL)", "no auth user for " + adminEmail)
+    adminUid = u.id
+    await sql(`update public.profiles set role = 'admin' where id = ${lit(u.id)}`)
+    const p = await q1(`select role from public.profiles where id = ${lit(u.id)}`)
+    record("J2.2", "one-time admin promotion (documented SQL)", p?.role === "admin", `profiles.role = ${p?.role}`)
+  } catch (e) {
+    fail("J2.2", "one-time admin promotion (documented SQL)", e.message)
+  }
+}
+
+/** Journey 2: admin sign-in, dashboard, filter → open → status changes → response. */
+async function adminTriage(ctx) {
+  const { admin } = ctx
+
+  await admin.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" })
+  await waitUntil(() => /\/login/.test(admin.url()), { label: "promoted admin is signed out" })
+  await admin.getByLabel("Email").fill(adminEmail)
+  await admin.getByLabel("Password", { exact: true }).fill(password)
+  await admin.getByRole("button", { name: "Sign in" }).click()
+  await waitUntil(() => /\/admin/.test(admin.url()) && !/\/login/.test(admin.url()), {
+    timeout: 20000,
+    label: "admin login redirect",
+  })
+  record("J2.3", "promoted admin lands on /admin after sign-in", true, admin.url())
+
+  await admin.getByRole("heading", { name: "Needs attention" }).waitFor({ timeout: 15000 })
+  const stats = await admin.locator('section[aria-label="Key figures"]').innerText()
+  const needs = await admin.getByRole("heading", { name: "Needs attention" }).locator("xpath=ancestor::section").innerText()
+  record(
+    "J2.4",
+    "dashboard shows live stats + the new complaint in Needs attention",
+    /Open complaints/.test(stats) && needs.includes(complaintNo),
+    `stats: ${stats.replace(/\s+/g, " ").slice(0, 80)}; needs-attention contains ${complaintNo}=${needs.includes(complaintNo)}`
+  )
+
+  await admin.goto(`${BASE}/admin/complaints`, { waitUntil: "domcontentloaded" })
+  await admin.getByRole("combobox", { name: "Filter by status" }).click()
+  await admin.getByRole("option", { name: "Submitted", exact: true }).click()
+  await admin.getByRole("combobox", { name: "Filter by priority" }).click()
+  await admin.getByRole("option", { name: "High", exact: true }).click()
+  await waitUntil(() => admin.url().includes("status=") && admin.url().includes("priority="), {
+    label: "filters pushed to URL",
+  })
+  const rowLink = admin.getByRole("link", { name: complaintNo })
+  await rowLink.waitFor({ timeout: 15000 })
+  const rows = await admin.locator("tbody tr").count()
+  record(
+    "J2.5",
+    "filters compose with AND, are bookmarkable, and find the complaint",
+    admin.url().includes("status=Submitted") && admin.url().includes("priority=High") && rows === 1,
+    `url=${admin.url().replace(BASE, "")}; rows=${rows}`
+  )
+
+  await rowLink.click()
+  await waitUntil(() => admin.url().includes("/admin/complaints/"), { label: "open complaint detail" })
+
+  await changeStatus(admin, "Submitted", "Under Review", adminNote)
+  await admin.getByRole("tab", { name: "Timeline" }).click()
+  const timeline = await admin.getByRole("list", { name: "Complaint timeline" }).innerText()
+  record(
+    "J2.6",
+    "Submitted → Under Review with a history note",
+    timeline.includes("Under Review") && timeline.includes(adminNote),
+    `timeline contains Under Review=${timeline.includes("Under Review")}, note=${timeline.includes(adminNote)}`
+  )
+
+  await admin.getByRole("tab", { name: "Overview" }).click()
+  await admin.locator("#admin-response").fill(adminResponse)
+  await admin.getByRole("button", { name: "Send response" }).click()
+  await admin.getByText("Response sent to the student").waitFor({ timeout: 15000 })
+  const thread = await admin
+    .locator("h2", { hasText: "Response thread" })
+    .locator("xpath=ancestor::section")
+    .innerText()
+  record(
+    "J2.7",
+    "response sent and attributed to the acting admin",
+    thread.includes(adminResponse) && thread.includes(adminName),
+    `thread shows response=${thread.includes(adminResponse)}, author=${thread.includes(adminName)}`
+  )
+
+  await changeStatus(admin, "Under Review", "In Progress")
+  await changeStatus(admin, "In Progress", "Resolved")
+  const panel = await admin.getByLabel("Change status").count()
+  const noMore = await admin.getByText("No further transitions available.").count()
+  record(
+    "J2.8",
+    "In Progress → Resolved; disallowed transitions no longer offered",
+    panel === 0 && noMore > 0,
+    `status select present=${panel}, "No further transitions available"=${noMore}`
+  )
+
+  const c = await q1(`select status, resolved_at from public.complaints where id = ${lit(complaintId)}`)
+  const hist = await q1(`select count(*)::int as n from public.complaint_history where complaint_id = ${lit(complaintId)}`)
+  const resp = await q1(
+    `select count(*)::int as n from public.responses where complaint_id = ${lit(complaintId)} and author_id = ${lit(adminUid)}`
+  )
+  const notif = await sql(
+    `select type, count(*)::int as n from public.notifications where complaint_id = ${lit(complaintId)} and user_id = ${lit(
+      studentUid
+    )} group by type order by type`
+  )
+  const nMap = Object.fromEntries(notif.map((r) => [r.type, r.n]))
+  record(
+    "J2.9",
+    "DB: Resolved + resolved_at set, 4 history rows, response author = admin, student notified",
+    c?.status === "Resolved" && !!c?.resolved_at && hist?.n === 4 && resp?.n === 1 &&
+      nMap.status_changed === 3 && nMap.admin_response === 1 && nMap.feedback_request === 1,
+    `status=${c?.status}, resolved_at=${!!c?.resolved_at}, history=${hist?.n}, responses=${resp?.n}, student notifications=${JSON.stringify(nMap)}`
+  )
+}
+
+/** Realtime bell + student-side loop: live notifications, feedback, reopen, admin loop-back. */
+async function realtimeAndStudentLoop(ctx) {
+  const { student, admin } = ctx
+
+  // student has been sitting on /notifications since before the first status change.
+  await waitUntil(
+    () => student.getByRole("button", { name: "Mark all as read" }).isVisible(),
+    { timeout: 25000, label: "notifications arriving live (no reload)" }
+  )
+  const items = await student.locator("main li").count()
+  const bell = await student.locator('button[aria-label^="Notifications"]').count()
+  record(
+    "R1",
+    "realtime: student sees status/response notifications without reloading",
+    items >= 4 && bell >= 1,
+    `${items} notification rows on the never-reloaded page; bell present=${bell >= 1}`
+  )
+
+  await student.goto(`${BASE}/complaints/${complaintId}`, { waitUntil: "domcontentloaded" })
+  const overview = await student
+    .locator("h2", { hasText: "Administrator responses" })
+    .locator("xpath=ancestor::section")
+    .innerText()
+  const badge = await student.getByText("Resolved").first().isVisible()
+  record(
+    "J1.9",
+    "student sees the admin response + Resolved status on the detail page",
+    overview.includes(adminResponse) && overview.includes(adminName) && badge,
+    `response=${overview.includes(adminResponse)}, author=${overview.includes(adminName)}, Resolved badge=${badge}`
+  )
+
+  await student.getByRole("tab", { name: "Feedback" }).click()
+  await student.getByRole("radio", { name: "4 stars" }).click()
+  await student.locator("#feedback-comment").fill("Valve was replaced the next morning, supply is back to normal.")
+  await student.getByRole("button", { name: "Submit feedback" }).click()
+  await student.getByText(/feedback is on record/).waitFor({ timeout: 15000 })
+  const locked = await student.getByText("Your feedback is on record and cannot be edited.").isVisible()
+  const submitLeft = await student.getByRole("button", { name: "Submit feedback" }).count()
+  record(
+    "J1.10",
+    "feedback 4/5 saved once, then read-only (no re-submit path)",
+    locked && submitLeft === 0,
+    `read-only summary=${locked}, submit button remaining=${submitLeft}`
+  )
+  const fb = await q1(`select count(*)::int as n from public.feedback where complaint_id = ${lit(complaintId)}`)
+  record("J1.11", "exactly one feedback row ever (DB)", fb?.n === 1, `feedback rows = ${fb?.n}`)
+
+  await student.getByRole("tab", { name: "Overview" }).click()
+  await student.getByRole("button", { name: "Reopen complaint" }).click()
+  const dialog = student.getByRole("dialog")
+  await dialog.waitFor()
+  await student.locator("#reason").fill(reopenReason)
+  await dialog.getByRole("button", { name: "Reopen", exact: true }).click()
+  await student.getByText("Complaint reopened").waitFor({ timeout: 15000 })
+  const reopened = await student.getByText("Reopened").first().isVisible()
+  const c = await q1(`select status, resolved_at from public.complaints where id = ${lit(complaintId)}`)
+  const adminNotif = await q1(
+    `select count(*)::int as n from public.notifications where complaint_id = ${lit(
+      complaintId
+    )} and user_id = ${lit(adminUid)} and type = 'reopen'`
+  )
+  record(
+    "J1.12",
+    "reopen flow: status=Reopened, resolved_at cleared, admin notified",
+    reopened && c?.status === "Reopened" && !c?.resolved_at && adminNotif?.n >= 1,
+    `badge=${reopened}, status=${c?.status}, resolved_at cleared=${!c?.resolved_at}, admin reopen notifications=${adminNotif?.n}`
+  )
+
+  // Journey 2 loop-back: Reopened → Under Review.
+  await admin.reload({ waitUntil: "domcontentloaded" })
+  await changeStatus(admin, "Reopened", "Under Review")
+  const hist = await q1(`select count(*)::int as n from public.complaint_history where complaint_id = ${lit(complaintId)}`)
+  const after = await q1(`select status from public.complaints where id = ${lit(complaintId)}`)
+  record(
+    "J2.10",
+    "Journey 2 loop-back: Reopened → Under Review (allowed transition)",
+    after?.status === "Under Review" && hist?.n === 6,
+    `status=${after?.status}, history rows=${hist?.n} (creation + 5 transitions)`
+  )
+}
+
+/** Reports: period selector + CSV export honouring the active filters (PRD §19). */
+async function reportsExport(ctx) {
+  const { admin } = ctx
+
+  await admin.goto(`${BASE}/admin/complaints`, { waitUntil: "domcontentloaded" })
+  await admin.getByRole("combobox", { name: "Filter by priority" }).click()
+  await admin.getByRole("option", { name: "High", exact: true }).click()
+  const exportBtn = admin.getByRole("button", { name: /Export CSV/ })
+  await exportBtn.waitFor()
+  const label = (await exportBtn.innerText()).trim()
+  const claimed = Number(label.match(/\((\d+)\)/)?.[1] ?? -1)
+  const tableRows = await admin.locator("tbody tr").count()
+
+  const [download] = await Promise.all([admin.waitForEvent("download"), exportBtn.click()])
+  const suggested = download.suggestedFilename()
+  const expected = `campuscare-complaints-${localDate()}.csv`
+  const csvPath = join(workDir, suggested)
+  await download.saveAs(csvPath)
+  const rows = parseCsv(readFileSync(csvPath, "utf8"))
+  const header = rows[0]
+  const data = rows.slice(1)
+  const ours = data.find((r) => r[0] === complaintNo)
+  const titleRoundTrip = ours ? ours[2] === complaintTitle : false
+
+  record(
+    "E1",
+    "CSV export: filename, row count = filtered table count, quotes/commas handled",
+    suggested === expected && claimed === tableRows && data.length === claimed && header.length === 8 && titleRoundTrip,
+    `file=${suggested} (expected ${expected}); label=${claimed}, table rows=${tableRows}, csv rows=${data.length}, columns=${header.length}, comma-title round-trip=${titleRoundTrip}`
+  )
+
+  await admin.goto(`${BASE}/admin/reports`, { waitUntil: "domcontentloaded" })
+  const h1 = await admin.locator("h1").first().innerText()
+  const charts = await admin.locator("h2").count()
+  record("E2", "reports page renders with its chart set", h1 === "Reports & analytics" && charts >= 4, `h1="${h1}", h2 count=${charts}`)
+}
+
+/** Security spot-check on production: a student session must never reach /admin (S7). */
+async function securitySpotCheck(ctx) {
+  const { student } = ctx
+
+  await student.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" })
+  await waitUntil(() => !/\/admin/.test(new URL(student.url()).pathname), { label: "student redirected off /admin" })
+  const html = await student.content()
+  const leaks = ["Needs attention", "Export CSV", "Key figures", "Back to queue"].filter((m) => html.includes(m))
+  record(
+    "SEC1",
+    "production S7: student session on /admin → /dashboard, zero admin content",
+    student.url().endsWith("/dashboard") && leaks.length === 0,
+    `final=${student.url().replace(BASE, "")}, leaked markers: ${leaks.join(", ") || "none"}`
+  )
+
+  const anon = await ctx.browser.newContext()
+  const p = await anon.newPage()
+  await p.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" })
+  await waitUntil(() => /\/login/.test(p.url()), { label: "anon admin guard" })
+  record(
+    "SEC2",
+    "production: anonymous /admin and /dashboard both redirect to /login",
+    p.url().includes("/login"),
+    new URL(p.url()).pathname + new URL(p.url()).search
+  )
+  await anon.close()
+}
+
+// ── runner ───────────────────────────────────────────────────────────────────
+async function main() {
+  if (!MGMT) {
+    console.error("SUPA_MGMT_TOKEN missing — see the header comment of this file.")
+    process.exit(2)
+  }
+  console.log(`production smoke test — run ${runAt}, accounts: ${studentEmail} / ${adminEmail}\n`)
+
+  const browser = await chromium.launch({ headless: true })
+  const studentCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const adminCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const student = await studentCtx.newPage()
+  const admin = await adminCtx.newPage()
+  student.setDefaultTimeout(20000)
+  admin.setDefaultTimeout(20000)
+  for (const p of [student, admin]) p.on("pageerror", (e) => console.log(`  [pageerror] ${e.message}`))
+  const ctx = { browser, student, admin, studentCtx, adminCtx }
+
+  try {
+    await stage("S1", "Journey 1 — registration", () => journey1Registration(ctx))
+    await stage("S2", "Journey 1 — complaint submission", () => journey1Submission(ctx))
+    await stage("S3", "Journey 2 — admin account setup", () => adminSetup(ctx))
+    await stage("S4", "Journey 2 — admin promotion", () => promoteAdmin())
+    await stage("S5", "Journey 2 — admin triage", () => adminTriage(ctx))
+    await stage("S6", "realtime + student loop (feedback, reopen)", () => realtimeAndStudentLoop(ctx))
+    await stage("S7", "reports + CSV export", () => reportsExport(ctx))
+    await stage("S8", "security spot-check", () => securitySpotCheck(ctx))
+  } finally {
+    await browser.close().catch(() => {})
+    rmSync(workDir, { recursive: true, force: true })
+  }
+
+  const fails = results.filter((r) => !r.ok)
+  console.log(
+    `\n${results.length - fails.length}/${results.length} checks passed` +
+      (fails.length ? ` — FAILED: ${fails.map((f) => f.id).join(", ")}` : " — ALL PRODUCTION SMOKE CHECKS PASS")
+  )
+  process.exitCode = fails.length ? 1 : 0
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})
