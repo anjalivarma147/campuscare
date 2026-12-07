@@ -106,6 +106,7 @@ export function TopBar({
             />
             <DropdownMenuItem
               variant="destructive"
+              nativeButton
               render={<button type="submit" form="topbar-signout-form" />}
             >
               Sign out

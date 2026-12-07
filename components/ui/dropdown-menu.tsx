@@ -56,11 +56,14 @@ function DropdownMenuLabel({
   className,
   inset,
   ...props
-}: MenuPrimitive.GroupLabel.Props & {
+}: React.ComponentProps<"div"> & {
   inset?: boolean
 }) {
+  // Base UI's GroupLabel throws outside a <Menu.Group>. This header is only a
+  // display label (user name/email), not a semantic group label, so a plain
+  // element keeps the same styling without crashing the menu.
   return (
-    <MenuPrimitive.GroupLabel
+    <div
       data-slot="dropdown-menu-label"
       data-inset={inset}
       className={cn(
