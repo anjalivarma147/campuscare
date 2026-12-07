@@ -18,6 +18,7 @@ export async function updateProfileAction(
   const parsed = profileSchema.safeParse({
     fullName: formData.get("fullName"),
     department: formData.get("department") ?? "",
+    rollNo: formData.get("rollNo") ?? "",
   })
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check your details and try again." }
@@ -49,11 +50,18 @@ export async function updateProfileAction(
     .update({
       full_name: parsed.data.fullName,
       department: parsed.data.department || null,
+      roll_no: parsed.data.rollNo || null,
       avatar_path: avatarPath,
     })
     .eq("id", user.id)
 
-  if (error) return { error: "Your details could not be saved. Try again." }
+  if (error) {
+    // profiles.roll_no is UNIQUE — a clash is the one failure the user can fix.
+    if (error.code === "23505") {
+      return { error: "That enrollment number is already registered." }
+    }
+    return { error: "Your details could not be saved. Try again." }
+  }
 
   revalidatePath("/settings")
   revalidatePath("/admin/settings")

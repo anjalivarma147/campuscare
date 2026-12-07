@@ -49,6 +49,8 @@ Then sign out and sign in again: admins land on `/admin`, students on `/dashboar
 
 v1 sends no emails (confirmed decision #1 in `PRD.md`): both the dev and production Supabase projects have **email confirmation disabled** (`mailer_autoconfirm = true`), so registering signs you in immediately. No SMTP is configured — Supabase's built-in sender has a tiny quota and would fail with `over_email_send_rate_limit`; if confirmation is ever re-enabled, the register action maps that failure to a friendly "Too many sign-up attempts" message. To turn confirmation on later: configure SMTP under **Authentication → Emails**, set `mailer_autoconfirm` back to `false`, and keep the Site URL / redirect allow list (task 5.3) pointing at the deployed domain. HaveIBeenPwned leak checks are a Supabase **Pro-plan** feature (402 on the free plan), so password shape rules are enforced by the shared Zod schema (≥ 8 chars, a letter, a digit) and minimum length 8 is enforced again by GoTrue.
 
+The **Forgot password?** flow on the login page uses `auth.resetPasswordForEmail()` → `/reset-password` and is fully wired. Without SMTP, Supabase's built-in sender has the same tiny quota, so a reset email may be rate-limited; configure SMTP for reliable delivery. The dev project's redirect allowlist includes `https://clever-chaja-c8237b.netlify.app/**` and localhost.
+
 One advisor warning remains: **Leaked Password Protection Disabled** — an Auth setting to enable in the dashboard during production configuration.
 
 ## Commands

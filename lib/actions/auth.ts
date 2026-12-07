@@ -1,12 +1,15 @@
 "use server"
 
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { createClient } from "@/lib/supabase/server"
 import {
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   type AuthState,
 } from "@/lib/validators/auth"
 
@@ -127,6 +130,66 @@ export async function registerAction(
     message:
       "Account created. Confirm your email, then sign in to continue.",
   }
+}
+
+/**
+ * Password reset request. The response is deliberately identical whether or
+ * not the email exists, so the form cannot be used to enumerate accounts.
+ */
+export async function requestPasswordResetAction(
+  _previous: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") })
+  if (!parsed.success) {
+    return { error: "Enter a valid email address." }
+  }
+
+  const requestHeaders = await headers()
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https"
+  const origin = host ? `${protocol}://${host}` : "https://clever-chaja-c8237b.netlify.app"
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/reset-password`,
+  })
+  if (error) {
+    return {
+      error:
+        "Couldn't send the reset email. If this keeps happening, contact an administrator.",
+    }
+  }
+  return {
+    message: "If that email is registered, a reset link is on its way.",
+  }
+}
+
+/** Sets a new password from the recovery link (the session is already verified). */
+export async function resetPasswordAction(
+  _previous: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const parsed = resetPasswordSchema.safeParse({
+    newPassword: formData.get("newPassword"),
+    confirmPassword: formData.get("confirmPassword"),
+  })
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the fields and try again." }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+  if (userError || !user) {
+    return { error: "Open the reset link from your email before setting a new password." }
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword })
+  if (error) return { error: "Your password could not be changed. Try again." }
+  return { message: "Password updated. You can sign in with your new password." }
 }
 
 export async function logoutAction(): Promise<void> {

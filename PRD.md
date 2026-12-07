@@ -159,7 +159,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 | Notifications | Bell in top bar + notifications page; types: status change, admin response, feedback request, reopen |
 | Reopen | Button on Resolved/Rejected complaints opens a dialog requiring a reason (min 10 chars) → status becomes `Reopened` |
 | Feedback | After resolution, a rating widget (1–5 stars + optional comment); one submission, then read-only |
-| Profile settings | View/edit full name and department, view roll number (read-only), upload a private profile photo (JPG/PNG/WebP ≤ 2 MB, signed URL ≤ 15 min), change password |
+| Profile settings | View/edit full name, department and enrollment/roll number, upload a private profile photo (JPG/PNG/WebP ≤ 2 MB, signed URL ≤ 15 min), change password |
 
 **Explicitly not available to students:** editing a complaint after submission, deleting a complaint, seeing other students' complaints, changing any role.
 
@@ -378,7 +378,7 @@ All numbers are computed from real queries (no mock data in production):
 - **One login page for both roles**; after login the server reads `profiles.role` and redirects to `/dashboard` or `/admin`. (No role selector in the form — it would leak which emails are admins.)
 - **Admin creation:** one-time SQL in the Supabase dashboard (confirmed decision #2):
   `update profiles set role='admin' where id=(select id from auth.users where email='…');`
-- Password change: in-app (authenticated `auth.updateUser`) + "Forgot password?" email reset (Wave 3 / Wave 5, requires SMTP config).
+- Password change: in-app (authenticated `auth.updateUser`) + "Forgot password?" → `/forgot-password` → Supabase recovery link → `/reset-password`. The flow is real; without SMTP the email is sent by Supabase's built-in sender, which has a small quota (configure SMTP for reliable delivery).
 - Logout clears the session cookie everywhere.
 - Deactivated students (`is_active = false`) are rejected at login and by `proxy.ts`.
 - Session freshness: sensitive server checks call `auth.getUser()` (server-verified), never trust client claims.

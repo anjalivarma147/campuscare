@@ -96,6 +96,12 @@ export function LoginForm() {
           <FieldError id="password-error">
             {errors.password?.message ?? state.fieldErrors?.password}
           </FieldError>
+          <Link
+            href="/forgot-password"
+            className="self-end text-meta text-brand-700 hover:underline"
+          >
+            Forgot password?
+          </Link>
         </div>
 
         <Button

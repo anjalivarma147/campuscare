@@ -103,9 +103,18 @@ export function SettingsForms({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="rollNo">Roll number</Label>
-            <Input id="rollNo" value={rollNo ?? "—"} readOnly className="bg-canvas text-ink-700" />
-            <span className="text-meta text-ink-500">Roll number is set at registration.</span>
+            <Label htmlFor="rollNo">Enrollment / roll number</Label>
+            <Input
+              id="rollNo"
+              name="rollNo"
+              defaultValue={rollNo ?? ""}
+              minLength={3}
+              maxLength={20}
+              placeholder="e.g. 21BCS1042"
+            />
+            <span className="text-meta text-ink-500">
+              3–20 characters, unique across students. Leave blank if you don&apos;t have one.
+            </span>
           </div>
           {profileState.error ? <ErrorBanner>{profileState.error}</ErrorBanner> : null}
           {profileState.message ? (

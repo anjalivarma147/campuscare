@@ -179,7 +179,7 @@
 
 ### 3.1 Registration & login (wired)
 - [x] **Task complete** — check only after every ☐ criterion below is verified
-- **Description:** Connect auth forms to the 2.12 Server Actions; error banners; loading states; forgot-password link **only if** SMTP is configured (otherwise omit — never ship a dead link).
+- **Description:** Connect auth forms to the 2.12 Server Actions; error banners; loading states; **Forgot password?** link wired to the real Supabase reset flow (`/forgot-password` → recovery email → `/reset-password`).
 - **Result:** Real student registration/login.
 - **Depends on:** 2.12, 2.6
 - **AC:** ☑ AC-01 passes ☑ Invalid credentials → generic error (no user enumeration) ☑ Double-submit prevented
@@ -301,7 +301,14 @@
 - **Description:** Settings now shows name, department, roll number and a profile photo. `00010_profile_details.sql` adds `profiles.department` / `profiles.avatar_path` and a private `avatars` bucket with per-user folder policies; the photo is uploaded through a Server Action and displayed via a 15-minute signed URL.
 - **Result:** Verified in the browser against the dev project: all four labels render, a JPG upload persists an `avatar_path`, the department saves, and the signed image loads. Migration applied to both Supabase projects; `lint + build` pass.
 - **Depends on:** 3.10
-- **AC:** ☑ Name/department editable, roll number read-only ☑ Photo ≤ 2 MB, JPG/PNG/WebP, private bucket with own-folder policy ☑ Signed URL ≤ 15 min ☑ No role or password exposed
+- **AC:** ☑ Name/department editable, roll number displayed (editability added in 3.19) ☑ Photo ≤ 2 MB, JPG/PNG/WebP, private bucket with own-folder policy ☑ Signed URL ≤ 15 min ☑ No role or password exposed
+
+### 3.19 Enrollment edit + password reset (owner request, 7 Dec 2026)
+- [x] **Task complete** — check only after every ☐ criterion below is verified
+- **Description:** Enrollment/roll number is now editable in Settings (3–20 chars, unique — the 23505 violation is mapped to a friendly message). The login page has a **Forgot password?** link to `/forgot-password`; the action calls `auth.resetPasswordForEmail()` with a redirect to `/reset-password`, where the recovery code establishes a session and `auth.updateUser()` sets the new password. Supabase's redirect allowlist now includes the live Netlify domain.
+- **Result:** Verified in the browser: link opens the reset page, enrollment change persists to `profiles.roll_no`, and `/reset-password` renders. `lint + build` pass (21 routes).
+- **Depends on:** 3.18
+- **AC:** ☑ Enrollment editable and uniqueness enforced ☑ Reset link starts a real Supabase recovery flow ☑ Generic response prevents account enumeration ☑ No SMTP secret in the app
 
 ---
 
