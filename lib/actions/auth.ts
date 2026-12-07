@@ -155,6 +155,9 @@ export async function requestPasswordResetAction(
     redirectTo: `${origin}/reset-password`,
   })
   if (error) {
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      return { error: "Too many reset requests. Wait a few minutes and try again." }
+    }
     return {
       error:
         "Couldn't send the reset email. If this keeps happening, contact an administrator.",
