@@ -106,6 +106,16 @@ export async function registerAction(
           "Too many sign-up attempts. Wait a few minutes before trying again.",
       }
     }
+    // profiles.roll_no is UNIQUE (Architecture.md §schema, 00002_schema.sql);
+    // a duplicate makes the signup trigger abort and GoTrue returns 500
+    // "Database error saving new user" — the only actionable cause at this
+    // point, so say so without probing whether a roll number exists.
+    if (error.status === 500 || error.code === "unexpected_failure") {
+      return {
+        error:
+          "Could not create the account. If you entered a roll number, it may already be registered — try a different one or leave it blank.",
+      }
+    }
     return { error: "Could not create the account. Try a different email." }
   }
 
