@@ -1,6 +1,6 @@
 # CampusCare — System Analysis & Architecture Plan
 
-> **Status:** PLANNED — awaiting approval. No implementation code has been written yet.
+> **Status:** SUPERSEDED — replaced by `Architecture.md` (v1.0). Retained for history only; do not implement from this file.
 > **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · Supabase (Postgres + Auth + Storage) · Recharts · Lucide · Vercel
 
 ---

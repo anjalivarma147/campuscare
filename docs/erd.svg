@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="860" viewBox="0 0 1240 860" font-family="Geist, Segoe UI, Arial, sans-serif">
+  <rect width="1240" height="860" fill="#F7F8FA"/>
+  <text x="40" y="46" font-size="26" font-weight="700" fill="#0F5D55">CampusCare — Entity Relationship Diagram</text>
+  <text x="40" y="72" font-size="14" fill="#475569">7 tables · RLS enabled on all · append-only history &amp; feedback · soft-delete categories (Architecture.md §10)</text>
+
+  <!-- styles via attributes -->
+  <!-- TABLE: profiles -->
+  <g>
+    <rect x="40" y="110" width="250" height="206" rx="8" fill="#FFFFFF" stroke="#0F5D55" stroke-width="2"/>
+    <rect x="40" y="110" width="250" height="34" rx="8" fill="#0F5D55"/>
+    <text x="54" y="133" font-size="15" font-weight="700" fill="#FFFFFF">profiles</text>
+    <text x="54" y="168" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK  = auth.users.id</text>
+    <text x="54" y="190" font-size="13" fill="#0F172A">full_name</text>
+    <text x="54" y="212" font-size="13" fill="#0F172A">role  enum  (student|admin)</text>
+    <text x="54" y="234" font-size="13" fill="#0F172A">roll_no  UK</text>
+    <text x="54" y="256" font-size="13" fill="#0F172A">is_active</text>
+    <text x="54" y="278" font-size="13" fill="#0F172A">created_at · updated_at</text>
+  </g>
+
+  <!-- TABLE: categories -->
+  <g>
+    <rect x="950" y="110" width="250" height="184" rx="8" fill="#FFFFFF" stroke="#0F5D55" stroke-width="2"/>
+    <rect x="950" y="110" width="250" height="34" rx="8" fill="#0F5D55"/>
+    <text x="964" y="133" font-size="15" font-weight="700" fill="#FFFFFF">categories</text>
+    <text x="964" y="168" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK</text>
+    <text x="964" y="190" font-size="13" fill="#0F172A">name  UK</text>
+    <text x="964" y="212" font-size="13" fill="#0F172A">description</text>
+    <text x="964" y="234" font-size="13" fill="#0F172A">is_active  (soft delete)</text>
+    <text x="964" y="256" font-size="13" fill="#0F172A">created_at</text>
+  </g>
+
+  <!-- TABLE: complaints (center) -->
+  <g>
+    <rect x="470" y="360" width="300" height="250" rx="8" fill="#FFFFFF" stroke="#0F5D55" stroke-width="2"/>
+    <rect x="470" y="360" width="300" height="34" rx="8" fill="#0F5D55"/>
+    <text x="484" y="383" font-size="15" font-weight="700" fill="#FFFFFF">complaints</text>
+    <text x="484" y="418" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK  (uuid)</text>
+    <text x="484" y="440" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">complaint_no  UK  CC-2026-…</text>
+    <text x="484" y="462" font-size="13" fill="#0F172A">student_id  FK → profiles</text>
+    <text x="484" y="484" font-size="13" fill="#0F172A">category_id  FK → categories</text>
+    <text x="484" y="506" font-size="13" fill="#0F172A">title · description</text>
+    <text x="484" y="528" font-size="13" fill="#0F172A">priority  enum · status  enum</text>
+    <text x="484" y="550" font-size="13" fill="#0F172A">attachments  jsonb</text>
+    <text x="484" y="572" font-size="13" fill="#0F172A">resolved_at · created_at · updated_at</text>
+  </g>
+
+  <!-- TABLE: responses -->
+  <g>
+    <rect x="40" y="640" width="250" height="162" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    <rect x="40" y="640" width="250" height="32" rx="8" fill="#334155"/>
+    <text x="54" y="662" font-size="15" font-weight="700" fill="#FFFFFF">responses</text>
+    <text x="54" y="696" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK</text>
+    <text x="54" y="718" font-size="13" fill="#0F172A">complaint_id  FK → complaints</text>
+    <text x="54" y="740" font-size="13" fill="#0F172A">author_id  FK → profiles</text>
+    <text x="54" y="762" font-size="13" fill="#0F172A">body</text>
+    <text x="54" y="784" font-size="13" fill="#0F172A">created_at</text>
+  </g>
+
+  <!-- TABLE: complaint_history -->
+  <g>
+    <rect x="330" y="640" width="270" height="184" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    <rect x="330" y="640" width="270" height="32" rx="8" fill="#334155"/>
+    <text x="344" y="662" font-size="15" font-weight="700" fill="#FFFFFF">complaint_history</text>
+    <text x="344" y="696" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK</text>
+    <text x="344" y="718" font-size="13" fill="#0F172A">complaint_id  FK → complaints</text>
+    <text x="344" y="740" font-size="13" fill="#0F172A">changed_by  FK → profiles</text>
+    <text x="344" y="762" font-size="13" fill="#0F172A">from_status · to_status  enum</text>
+    <text x="344" y="784" font-size="13" fill="#0F172A">note</text>
+    <text x="344" y="806" font-size="13" fill="#0F172A">created_at  (append-only)</text>
+  </g>
+
+  <!-- TABLE: notifications -->
+  <g>
+    <rect x="640" y="640" width="270" height="184" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    <rect x="640" y="640" width="270" height="32" rx="8" fill="#334155"/>
+    <text x="654" y="662" font-size="15" font-weight="700" fill="#FFFFFF">notifications</text>
+    <text x="654" y="696" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK</text>
+    <text x="654" y="718" font-size="13" fill="#0F172A">user_id  FK → profiles</text>
+    <text x="654" y="740" font-size="13" fill="#0F172A">complaint_id  FK → complaints (null ok)</text>
+    <text x="654" y="762" font-size="13" fill="#0F172A">type · title · body</text>
+    <text x="654" y="784" font-size="13" fill="#0F172A">is_read</text>
+    <text x="654" y="806" font-size="13" fill="#0F172A">created_at  (Realtime)</text>
+  </g>
+
+  <!-- TABLE: feedback -->
+  <g>
+    <rect x="950" y="640" width="250" height="162" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    <rect x="950" y="640" width="250" height="32" rx="8" fill="#334155"/>
+    <text x="964" y="662" font-size="15" font-weight="700" fill="#FFFFFF">feedback</text>
+    <text x="964" y="696" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK</text>
+    <text x="964" y="718" font-size="13" fill="#0F172A">complaint_id  FK UK (1:1)</text>
+    <text x="964" y="740" font-size="13" fill="#0F172A">student_id  FK → profiles</text>
+    <text x="964" y="762" font-size="13" fill="#0F172A">rating  1–5 CHECK</text>
+    <text x="964" y="784" font-size="13" fill="#0F172A">comment · created_at (immutable)</text>
+  </g>
+
+  <!-- Relationships -->
+  <!-- profiles -> complaints (submits) -->
+  <line x1="165" y1="316" x2="165" y2="340" stroke="#0F5D55" stroke-width="2"/>
+  <line x1="165" y1="340" x2="520" y2="340" stroke="#0F5D55" stroke-width="2"/>
+  <line x1="520" y1="340" x2="520" y2="360" stroke="#0F5D55" stroke-width="2"/>
+  <text x="300" y="334" font-size="12" fill="#0F5D55">submits 1:N (restrict)</text>
+
+  <!-- categories -> complaints (classifies) -->
+  <line x1="1075" y1="294" x2="1075" y2="340" stroke="#0F5D55" stroke-width="2"/>
+  <line x1="1075" y1="340" x2="720" y2="340" stroke="#0F5D55" stroke-width="2"/>
+  <line x1="720" y1="340" x2="720" y2="360" stroke="#0F5D55" stroke-width="2"/>
+  <text x="820" y="334" font-size="12" fill="#0F5D55">classifies 1:N (restrict)</text>
+
+  <!-- complaints -> responses -->
+  <line x1="500" y1="610" x2="500" y2="625" stroke="#64748B" stroke-width="2"/>
+  <line x1="500" y1="625" x2="165" y2="625" stroke="#64748B" stroke-width="2"/>
+  <line x1="165" y1="625" x2="165" y2="640" stroke="#64748B" stroke-width="2"/>
+  <text x="250" y="620" font-size="12" fill="#475569">receives 1:N (cascade)</text>
+
+  <!-- complaints -> history -->
+  <line x1="560" y1="610" x2="560" y2="632" stroke="#64748B" stroke-width="2"/>
+  <line x1="560" y1="632" x2="465" y2="632" stroke="#64748B" stroke-width="2"/>
+  <line x1="465" y1="632" x2="465" y2="640" stroke="#64748B" stroke-width="2"/>
+  <text x="470" y="628" font-size="12" fill="#475569">tracked 1:N (cascade)</text>
+
+  <!-- complaints -> notifications -->
+  <line x1="680" y1="610" x2="680" y2="628" stroke="#64748B" stroke-width="2"/>
+  <line x1="680" y1="628" x2="775" y2="628" stroke="#64748B" stroke-width="2"/>
+  <line x1="775" y1="628" x2="775" y2="640" stroke="#64748B" stroke-width="2"/>
+  <text x="690" y="624" font-size="12" fill="#475569">triggers 1:N (set null)</text>
+
+  <!-- complaints -> feedback -->
+  <line x1="740" y1="610" x2="740" y2="620" stroke="#64748B" stroke-width="2"/>
+  <line x1="740" y1="620" x2="1075" y2="620" stroke="#64748B" stroke-width="2"/>
+  <line x1="1075" y1="620" x2="1075" y2="640" stroke="#64748B" stroke-width="2"/>
+  <text x="880" y="616" font-size="12" fill="#475569">rated 1:1 (cascade)</text>
+
+  <!-- profiles -> responses (authors) : routed left edge -->
+  <line x1="40" y1="210" x2="20" y2="210" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="20" y1="210" x2="20" y2="720" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="20" y1="720" x2="40" y2="720" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <text x="40" y="846" font-size="12" fill="#94A3B8">Dashed = author/receiver links from profiles. PK = primary key · FK = foreign key · UK = unique. Source: supabase/migrations/00001–00009.</text>
+</svg>

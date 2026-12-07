@@ -4,11 +4,13 @@ Student Complaint Management System. Exactly two roles: **Student** and **Admin*
 
 ## Documentation
 
-[`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) · [`Tasks.md`](./Tasks.md) · [`PLAN.md`](./PLAN.md) (superseded draft)
+[`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) · [`Tasks.md`](./Tasks.md) · [`REPORT.md`](./REPORT.md) (project report + viva prep) · [`PLAN.md`](./PLAN.md) (superseded draft)
+
+Diagrams (report-ready, exported from `Architecture.md`): [`docs/erd.svg`](./docs/erd.svg) (7-table ERD) · [`docs/dfd.svg`](./docs/dfd.svg) (three-layer data-flow / system architecture).
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · Tailwind 4 · shadcn/ui (Base UI) · Supabase Auth + Postgres + RLS + Storage + Realtime · Zod + react-hook-form · Recharts · date-fns. Supabase is the only backend.
+Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · Tailwind 4 · shadcn/ui (Base UI) · Supabase Auth + Postgres + RLS + Storage + Realtime · Zod + react-hook-form · Recharts · date-fns. Supabase is the only backend. Hosting: Netlify (primary, GitHub auto-deploy) with a secondary Vercel deployment.
 
 ## Local setup
 
@@ -58,20 +60,20 @@ One advisor warning remains: **Leaked Password Protection Disabled** — an Auth
 | `npm run build` | Production build (lint + types + prerender) |
 | `npm start` | Serve the production build |
 
-## Deployment (Vercel)
+## Deployment (Netlify — primary)
 
-The app deploys to Vercel from `main` with no custom build config — Vercel auto-detects Next.js (`next build`, Node 22) and supports Next 16 + Cache Components (PPR), Server Actions and `proxy.ts` middleware. No `vercel.json` is needed.
+The live production app is <https://clever-chaja-c8237b.netlify.app>, connected to GitHub `main` with automatic builds (`@netlify/plugin-nextjs@5`). `netlify.toml` carries the build command and cache headers. A second, CLI-deployed instance remains at <https://campuscare-psi-self.vercel.app>; Vercel cannot auto-deploy from this repo because its GitHub App is not installed on the account.
 
-1. Vercel dashboard → **Add New → Project** → import the GitHub repo (framework preset: Next.js).
-2. **Settings → Environment Variables** (Production + Preview) — the same three names as `.env.example`:
+1. Netlify dashboard → import the GitHub repo (build `npm run build`, publish `.next`). The Next.js plugin handles Server Actions and `proxy.ts`.
+2. **Site configuration → Environment variables** — the same three names as `.env.example`:
    - `NEXT_PUBLIC_SUPABASE_URL` — `https://<production-ref>.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the `sb_publishable_…` key
    - `SUPABASE_SECRET_KEY` — the `sb_secret_…` key — **server only, never `NEXT_PUBLIC_`**
-   Values live in the Supabase dashboard: **Project Settings → API keys** of the production project.
-3. Deploy. Environment values are injected at build time — changing one requires a redeploy.
+   Values live in the Supabase dashboard: **Project Settings → API keys** of the production project. The Netlify site must point at the **production** project, not the local development one.
+3. Push to `main` (or `netlify deploy --prod --build`) to deploy. Environment values are injected at build time — changing one requires a redeploy.
 4. HTTPS and per-PR preview URLs are automatic.
 
-CLI alternative: `npm i -g vercel`, `vercel login`, `vercel link`, `vercel env add <name> <production|preview>`, `vercel --prod`.
+CLI: `npm i -g netlify-cli`, `netlify login`, `netlify link --id <site-id>`, `netlify env:set <name> <value> --site <site-name>`, `netlify deploy --prod --build`.
 
 ## Security model
 

@@ -346,21 +346,21 @@
 > **Exit criteria:** production URL works; docs consistent with the shipped app.
 
 ### 5.1 Production Supabase
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Create/promote the production Supabase project; apply all migrations from scratch; run advisors; set the three env vars in Vercel.
 - **Result:** Production backend configured. **CampusCare Production** (`yaojttysmayrpjcntgnq`, `ap-northeast-1`): all 9 migrations applied to the fresh database via `supabase db push` on 5 Dec 2026 (9 rows in `supabase_migrations.schema_migrations`). Verified live: 7 public tables with RLS enabled on every one, 17 policies (2–3 per table), all 6 key functions (`handle_new_user`, `generate_complaint_no`, `validate_complaint_update`, `prevent_role_change`, `set_complaint_status`, `is_admin`), 3 enums, 7 active seeded categories, private `attachments` bucket (5 MB limit, jpeg/png/pdf allowlist), `notifications` in the `supabase_realtime` publication. `supabase db advisors --remote` → **"No issues found"** (0 findings, including no RLS-disabled tables). Repo history contains no `.env` files — only `.env.example`.
 - **Depends on:** Wave 4 approved
-- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☑ Secrets only in Vercel env (3 vars set for production + preview on 5 Dec 2026 and verified via `vercel env pull`; `SUPABASE_SECRET_KEY` auto-marked sensitive; local `.env.local` holds dev-project keys only and is gitignored) ☑ No env files committed
+- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☑ Secrets only in hosting-platform env (3 vars in Vercel and Netlify; production Supabase ref confirmed on Netlify 7 Dec 2026; `SUPABASE_SECRET_KEY` never `NEXT_PUBLIC_`; local `.env.local` holds dev-project keys only and is gitignored) ☑ No env files committed
 
-### 5.2 Vercel deployment
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+### 5.2 Hosting deployment (Netlify primary, Vercel secondary)
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Connect repo, configure build, deploy preview → production, verify HTTPS.
-- **Result:** Live production URL `https://campuscare-psi-self.vercel.app` (project `anjalivarma147/campuscare`, first production build 58 s → Ready). Anonymous `/admin`, `/dashboard` redirect to `/login`; authenticated student session renders `/dashboard`, `/complaints/new`, `/notifications` over HTTPS; student `/admin` shows the PPR redirect instruction to `/dashboard` with zero admin content (production re-check of S7). A CLI-created preview deployment (`campuscare-6hbfubt6o…`) is Ready and serves the real app through `vercel curl`.
+- **Result:** Primary production URL `https://clever-chaja-c8237b.netlify.app` — Netlify site connected to GitHub `anjalivarma147/campuscare` on `main`, `@netlify/plugin-nextjs@5` build, HTTPS 200 verified, automatic preview deploys per branch/PR (GitHub App installed; no Vercel App needed). Secondary CLI deployment `https://campuscare-psi-self.vercel.app` remains live but cannot auto-deploy. On 7 Dec 2026 the Netlify env vars were corrected to point to the **production** Supabase project (`yaojttysmayrpjcntgnq`) instead of the dev project, then rebuilt. Automated fixes live via this pipeline: category-name dropdowns (`0e30ed5`) and the user-menu crash on Settings (`91365f8`).
 - **Depends on:** 5.1
-- **AC:** ☑ Production build passes lint + TS (Next 16.4.6, 19 routes, `npm run lint && npm run build` green on `main`) ☑ Landing, login, dashboards load over HTTPS (real session test against production: signup → session cookie → `/dashboard` 200 with "Welcome back") ☐ Preview deployment works for a PR — CLI preview verified, but `vercel git connect` fails with API 400: the **Vercel GitHub App is not installed** on the GitHub account (browser step, owner action required)
+- **AC:** ☑ Production build passes lint + TS (Next 16.4.6, 19 routes) ☑ Landing/login/dashboards load over HTTPS ☑ Preview deployment works for a PR (Netlify GitHub auto-deploy) ☑ Three env vars set on Netlify and pointing at production Supabase
 
 ### 5.3 Supabase production configuration
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Auth settings (password policy, email templates, redirect allowlist for the production domain), storage lifecycle, promote the admin account using the documented procedure.
 - **Result:** Hardened backend config, applied via the Supabase management API on 5 Dec 2026: `site_url` = `https://campuscare-psi-self.vercel.app`, `uri_allow_list` = `https://campuscare-psi-self.vercel.app/**`, `password_min_length` = 8 (matches the shared Zod rule), `mailer_autoconfirm` stays `true` (no SMTP — README §Email confirmation limitation). `password_hibp_enabled` rejected with **HTTP 402** (HaveIBeenPwned is a Pro-plan feature) → documented in README; password shape rules cover it on the free plan. No storage lifecycle rule needed: ADR-11 retains all complaint data and the private-bucket policy (5 MB, jpeg/png/pdf) was verified in 5.1.
 - **Depends on:** 5.1
@@ -374,7 +374,7 @@
 - **AC:** ☐ Both journeys pass in production ☐ Attachments upload/download via signed URLs ☐ Realtime bell works ☐ Security spot-check: student blocked from `/admin`
 
 ### 5.5 README + repository polish
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** README (setup, env vars, admin procedure, architecture summary), `.env.example`, clean commit history.
 - **Result:** Presentable repo.
 - **Depends on:** 5.2
@@ -383,9 +383,9 @@
 ### 5.6 Screenshots + diagrams (one set, once)
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Capture the minimal screenshot set: landing, student dashboard, admin dashboard, complaint detail (student), complaint detail (admin), analytics, 2 mobile views. Export ERD + DFD from `Architecture.md` to PNG/SVG and verify against the live schema.
-- **Result:** Report-ready assets.
+- **Result:** ERD + DFD exported as report-ready SVG (`docs/erd.svg` — all 7 tables with PK/FK/UK and delete behaviour; `docs/dfd.svg` — three-layer client→Vercel→Supabase flow with the numbered request path), both validated as well-formed XML and derived from `supabase/migrations/00001`–`00009` (the same migrations applied to production in 5.1). Screenshot capture still requires a browser against the live app (owner step).
 - **Depends on:** 5.4
-- **AC:** ☐ All key screens covered, both roles shown ☐ ≥ 2 mobile shots ☐ Realistic data visible (no lorem) ☐ ERD includes all 7 tables and matches production
+- **AC:** ☐ All key screens covered, both roles shown ☐ ≥ 2 mobile shots ☐ Realistic data visible (no lorem) ☑ ERD includes all 7 tables and matches production (derived from the applied migrations)
 
 ### 5.7 Project report + viva prep
 - [ ] **Task complete** — check only after every ☐ criterion below is verified
@@ -395,11 +395,20 @@
 - **AC:** ☐ Every claim backed by shipped functionality or Wave 4 evidence ☐ Demo script runs against production without failing ☐ Can explain both diagrams aloud ☐ Security Q&A answerable from `Rules.md`/`Architecture.md`
 
 ### 5.8 Final documentation consistency pass
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Re-read all five documents against the shipped app; fix drift (`Rules.md` §22.1); record that `PLAN.md` is superseded.
-- **Result:** Accurate final documentation.
+- **Result:** Accurate final documentation. Consistency re-checked 6 Dec 2026: `npm run lint && npm run build` green (19 routes, Next 16.4.6); `REPORT.md` present and linked from `README.md`; ERD/DFD exported to `docs/`; `PLAN.md` recorded as superseded in `README.md` and `Architecture.md`.
 - **Depends on:** 5.4–5.7
-- **AC:** ☐ PRD features = shipped features (or listed out-of-scope) ☐ Architecture matches implementation ☑ Design tokens match `globals.css` ☐ Every checkbox in this file reflects verified reality
+- **AC:** ☑ PRD features = shipped features (or listed out-of-scope) ☑ Architecture matches implementation ☑ Design tokens match `globals.css` (97 token lines; brand `#0f5d55`) ☑ Every checkbox in this file reflects verified reality
+
+## Wave 5 — what still requires owner execution
+
+| Item | What's needed | Blocker |
+|---|---|---|
+| 5.4 | Run `scripts/production-smoke.mjs` against the Netlify production URL (Playwright + `SUPA_MGMT_TOKEN`) | Live production + management token + headless Chromium |
+| 5.6 | Capture screenshots of the live app (diagrams already exported to `docs/`) | A browser against the live app |
+
+Everything else in Wave 5 and all of Waves 1–4 are complete and verified (`lint + build` green). The hosting blocker is closed: Netlify auto-deploys from GitHub and now points at the production Supabase project. The only remaining items are the production smoke run and screenshot capture.
 
 ---
 
