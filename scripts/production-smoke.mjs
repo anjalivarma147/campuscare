@@ -25,7 +25,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 const BASE = "https://clever-chaja-c8237b.netlify.app"
-const REF = "yaojttysmayrpjcntgnq" // CampusCare Production
+const REF = "wueleqmlekhxdlzilsnc" // Supabase project used by the live Netlify site
 
 // Stable per run so a failed run can be re-run without creating duplicate accounts.
 const runAt = Number(process.env.SMOKE_RUN_ID || Date.now())
@@ -215,12 +215,25 @@ async function fileComplaint(page) {
   await waitUntil(() => page.getByText(/attached/).first().isVisible(), { label: "attachment uploaded" })
   await page.getByRole("button", { name: "Submit complaint" }).click()
   // The toast lives for 4 s and the redirect races it — start watching before waiting
-  // for the navigation, otherwise the confirmation can expire unread.
+  // for the navigation, otherwise the confirmation can expire unread. The Copy ID
+  // action must be counted while the toast is still on screen too: the redirect on
+  // Netlify routinely outlasts the toast, so counting afterwards always misses it.
+  let copyIdSeen = false
   const toastSeen = page
     .getByText(/Complaint submitted/)
     .first()
     .waitFor({ timeout: 30000 })
-    .then(() => true)
+    .then(async () => {
+      // The action button can render a frame after the toast text; poll briefly
+      // (the toast only lives 4 s, so don't wait long).
+      copyIdSeen = await waitUntil(
+        async () => (await page.getByRole("button", { name: "Copy ID" }).count()) > 0,
+        { timeout: 3000, interval: 200, label: "Copy ID action on the toast" }
+      )
+        .then(() => true)
+        .catch(() => false)
+      return true
+    })
     .catch(() => false)
   await waitUntil(() => /\/complaints\/[0-9a-f-]{36}$/.test(page.url()), {
     timeout: 30000,
@@ -228,7 +241,7 @@ async function fileComplaint(page) {
   })
   const id = page.url().split("/complaints/")[1]
   const no = await page.getByText(/^CC-\d{4}-\d{6}$/).first().innerText()
-  return { id, no, toastSeen: await toastSeen }
+  return { id, no, toastSeen: await toastSeen, copyIdSeen }
 }
 
 /** Admin status change through the real control: select → confirm dialog → toast.
@@ -335,17 +348,16 @@ async function journey1Registration(ctx) {
 async function journey1Submission(ctx) {
   const { student } = ctx
 
-  const { id, no, toastSeen } = await fileComplaint(student)
+  const { id, no, toastSeen, copyIdSeen } = await fileComplaint(student)
   complaintId = id
   complaintNo = no
   record("J1.3", "complaint submitted → detail page with CC- id", /^CC-\d{4}-\d{6}$/.test(no), `${no} (${id})`)
 
-  const copyId = await student.getByRole("button", { name: "Copy ID" }).count()
   record(
     "J1.4",
     "confirmation toast with copyable ID",
-    toastSeen && copyId > 0,
-    `toast seen during redirect=${toastSeen}, Copy ID button visible=${copyId > 0}`
+    toastSeen && copyIdSeen,
+    `toast seen during redirect=${toastSeen}, Copy ID action on the toast=${copyIdSeen}`
   )
 
   const row = await q1(
@@ -451,30 +463,54 @@ async function adminTriage(ctx) {
   await admin.getByRole("heading", { name: "Needs attention" }).waitFor({ timeout: 30000 })
   const stats = await admin.locator('section[aria-label="Key figures"]').innerText()
   const needs = await admin.getByRole("heading", { name: "Needs attention" }).locator("xpath=ancestor::section").innerText()
+  // Needs attention deliberately shows the 5 OLDEST open complaints (longest-waiting
+  // first — getNeedsAttention, created_at ASC), so a brand-new complaint is only in
+  // the list while fewer than 5 older open ones exist. Assert the real contract:
+  // the section shows exactly the five oldest open complaint numbers from the DB.
+  const oldestOpen = await sql(
+    `select complaint_no from public.complaints
+     where status in ('Submitted', 'Under Review', 'In Progress', 'Reopened')
+     order by created_at asc limit 5`
+  )
+  const expectedNos = oldestOpen.map((r) => r.complaint_no)
+  const shownNos = [...needs.matchAll(/CC-\d{4}-\d{6}/g)].map((m) => m[0])
+  const sameSet =
+    shownNos.length === expectedNos.length && expectedNos.every((no) => shownNos.includes(no))
   record(
     "J2.4",
-    "dashboard shows live stats + the new complaint in Needs attention",
-    /Open complaints/.test(stats) && needs.includes(complaintNo),
-    `stats: ${stats.replace(/\s+/g, " ").slice(0, 80)}; needs-attention contains ${complaintNo}=${needs.includes(complaintNo)}`
+    "dashboard shows live stats + Needs attention lists the oldest open complaints",
+    /Open complaints/.test(stats) && sameSet,
+    `stats: ${stats.replace(/\s+/g, " ").slice(0, 80)}; shown=[${shownNos.join(", ")}] expected oldest 5=[${expectedNos.join(", ")}]`
   )
 
   await go(admin, "/admin/complaints")
-  // Apply both filters, re-applying if a stalled RSC fetch rolls one back
-  // (observed during this run: the click registers, the URL update is what stalls).
+  // Apply the filters ONE AT A TIME and wait for each URL push to commit before
+  // clicking the next: a filter click starts an RSC navigation that takes ~2 s to
+  // land, and firing the second click while the first is in flight makes the router
+  // cancel the pending push — with the old 1.5 s re-apply loop every push was
+  // aborted before it could commit, so neither param ever reached the URL
+  // (reproduced directly against production).
   await waitUntil(
     async () => {
-      if (admin.url().includes("status=Submitted") && admin.url().includes("priority=")) return true
+      if (admin.url().includes("status=Submitted") && admin.url().includes("priority=High")) return true
       if (!admin.url().includes("status=Submitted")) {
         await admin.getByRole("combobox", { name: "Filter by status" }).click()
         await admin.getByRole("option", { name: "Submitted", exact: true }).click()
-      }
-      if (!admin.url().includes("priority=")) {
+        await waitUntil(() => admin.url().includes("status=Submitted"), {
+          timeout: 8000,
+          interval: 250,
+        }).catch(() => {})
+      } else if (!admin.url().includes("priority=High")) {
         await admin.getByRole("combobox", { name: "Filter by priority" }).click()
         await admin.getByRole("option", { name: "High", exact: true }).click()
+        await waitUntil(() => admin.url().includes("priority=High"), {
+          timeout: 8000,
+          interval: 250,
+        }).catch(() => {})
       }
       return admin.url().includes("status=Submitted") && admin.url().includes("priority=High")
     },
-    { timeout: 60000, interval: 1500, label: "filters pushed to URL" }
+    { timeout: 60000, interval: 2000, label: "filters pushed to URL" }
   )
   const rowLink = admin.getByRole("link", { name: complaintNo })
   await rowLink.waitFor({ timeout: 30000 })
@@ -661,6 +697,15 @@ async function reportsExport(ctx) {
   await go(admin, "/admin/complaints")
   await admin.getByRole("combobox", { name: "Filter by priority" }).click()
   await admin.getByRole("option", { name: "High", exact: true }).click()
+  // Read the export label and table only after the filter's URL push commits —
+  // otherwise the count on the button and the rows on screen can disagree with
+  // the CSV the server produces from the URL (same race as S5).
+  await waitUntil(() => admin.url().includes("priority=High"), {
+    timeout: 15000,
+    interval: 250,
+    label: "priority filter pushed to URL (export)",
+  })
+  await admin.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {})
   const exportBtn = admin.getByRole("button", { name: /Export CSV/ })
   await exportBtn.waitFor()
   const label = (await exportBtn.innerText()).trim()
