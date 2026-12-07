@@ -81,7 +81,13 @@ export function ComplaintFilters({
             className="pl-8"
           />
         </div>
-        <Select value={status || undefined} onValueChange={(value) => update("status", value ?? "")}>
+        {/* Uncontrolled with a URL-derived key: the trigger updates on click, and
+            browser Back/Forward or "Reset" remounts it with the restored value. */}
+        <Select
+          key={`status-${status}`}
+          defaultValue={status || null}
+          onValueChange={(value) => update("status", value ?? "")}
+        >
           <SelectTrigger aria-label="Filter by status" className="w-[150px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -91,9 +97,18 @@ export function ComplaintFilters({
             ))}
           </SelectContent>
         </Select>
-        <Select value={category || undefined} onValueChange={(value) => update("category", value ?? "")}>
+        <Select
+          key={`category-${category}`}
+          defaultValue={category || null}
+          onValueChange={(value) => update("category", value ?? "")}
+        >
           <SelectTrigger aria-label="Filter by category" className="w-[150px]">
-            <SelectValue placeholder="Category" />
+            {/* The value is a UUID — resolve its label from the Select's own
+                value so the trigger never shows the raw id (URL state updates
+                asynchronously, and popup item labels are gone when closed). */}
+            <SelectValue placeholder="Category">
+              {(value) => categories.find((item) => item.id === value)?.name ?? "Category"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {categories.map((item) => (
@@ -101,7 +116,11 @@ export function ComplaintFilters({
             ))}
           </SelectContent>
         </Select>
-        <Select value={priority || undefined} onValueChange={(value) => update("priority", value ?? "")}>
+        <Select
+          key={`priority-${priority}`}
+          defaultValue={priority || null}
+          onValueChange={(value) => update("priority", value ?? "")}
+        >
           <SelectTrigger aria-label="Filter by priority" className="w-[150px]">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
@@ -112,9 +131,15 @@ export function ComplaintFilters({
           </SelectContent>
         </Select>
         {students ? (
-          <Select value={student || undefined} onValueChange={(value) => update("student", value ?? "")}>
+          <Select
+            key={`student-${student}`}
+            defaultValue={student || null}
+            onValueChange={(value) => update("student", value ?? "")}
+          >
             <SelectTrigger aria-label="Filter by student" className="w-[150px]">
-              <SelectValue placeholder="Student" />
+              <SelectValue placeholder="Student">
+                {(value) => students.find((item) => item.id === value)?.full_name ?? "Student"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {students.map((item) => (

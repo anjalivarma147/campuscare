@@ -128,13 +128,21 @@ export function ComplaintForm({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="categoryId">Category</Label>
         <Select
-          value={selectedCategory || undefined}
+          value={selectedCategory || null}
           onValueChange={(value) =>
             setValue("categoryId", value ?? "", { shouldValidate: true })
           }
         >
           <SelectTrigger id="categoryId" className="w-full">
-            <SelectValue placeholder="Choose a category" />
+            {/* Base UI cannot resolve the item label once the popup unmounts its
+                items, and would print the raw category UUID instead. Resolve the
+                name from the Select's own value so it shows immediately. */}
+            <SelectValue placeholder="Choose a category">
+              {(value) =>
+                categories.find((category) => category.id === value)?.name ??
+                "Choose a category"
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {categories.map((category) => (

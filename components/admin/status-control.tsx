@@ -52,7 +52,7 @@ export function StatusControl({
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="new-status">Change status</Label>
-      <Select value={target || undefined} onValueChange={(value) => setTarget(value as ComplaintStatus)}>
+      <Select value={target || null} onValueChange={(value) => setTarget(value as ComplaintStatus)}>
         <SelectTrigger id="new-status" className="w-[190px]">
           <SelectValue placeholder="Choose next status" />
         </SelectTrigger>
