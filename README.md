@@ -6,7 +6,7 @@ Student Complaint Management System. Exactly two roles: **Student** and **Admin*
 
 [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) · [`Tasks.md`](./Tasks.md) · [`REPORT.md`](./REPORT.md) (project report + viva prep) · [`PLAN.md`](./PLAN.md) (superseded draft)
 
-Diagrams (report-ready, exported from `Architecture.md`): [`docs/erd.svg`](./docs/erd.svg) (7-table ERD) · [`docs/dfd.svg`](./docs/dfd.svg) (three-layer data-flow / system architecture).
+Diagrams (report-ready, exported from `Architecture.md`): [`docs/erd.svg`](./docs/erd.svg) (7-table ERD) · [`docs/dfd.svg`](./docs/dfd.svg) (three-layer data-flow / system architecture). Live-app screenshots (17 views, both roles + mobile): [`docs/screenshots/`](./docs/screenshots/).
 
 ## Stack
 

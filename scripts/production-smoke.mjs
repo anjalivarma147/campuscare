@@ -642,8 +642,21 @@ async function realtimeAndStudentLoop(ctx) {
   await dialog.waitFor()
   await student.locator("#reason").fill(reopenReason)
   await dialog.getByRole("button", { name: "Reopen", exact: true }).click()
-  await student.getByText("Complaint reopened").waitFor({ timeout: 30000 })
-  const reopened = await student.getByText("Reopened").first().isVisible()
+  // The toast only lives 4 s and can expire while the action response stalls;
+  // the status badge (and the DB assertions below) are the reliable evidence.
+  await dialog.waitFor({ state: "hidden", timeout: 45000 })
+  const reopenToast = await student
+    .getByText("Complaint reopened")
+    .first()
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false)
+  const reopened = await waitUntil(
+    async () => (await student.getByText("Reopened").first().isVisible()) ? true : null,
+    { timeout: 15000, label: "reopened badge" }
+  )
+    .then(() => true)
+    .catch(() => false)
   const c = await q1(`select status, resolved_at from public.complaints where id = ${lit(complaintId)}`)
   const adminNotif = await q1(
     `select count(*)::int as n from public.notifications where complaint_id = ${lit(
@@ -654,7 +667,7 @@ async function realtimeAndStudentLoop(ctx) {
     "J1.12",
     "reopen flow: status=Reopened, resolved_at cleared, admin notified",
     reopened && c?.status === "Reopened" && !c?.resolved_at && adminNotif?.n >= 1,
-    `badge=${reopened}, status=${c?.status}, resolved_at cleared=${!c?.resolved_at}, admin reopen notifications=${adminNotif?.n}`
+    `badge=${reopened}, toast=${reopenToast}, status=${c?.status}, resolved_at cleared=${!c?.resolved_at}, admin reopen notifications=${adminNotif?.n}`
   )
 
   // Journey 2 loop-back: Reopened → Under Review.
@@ -726,7 +739,12 @@ async function reportsExport(ctx) {
   // must quote it: raw file contains "Nair, Asha" and the parsed field round-trips.
   const quotedComma = csvText.includes('"Nair, Asha"')
   const studentRoundTrip = ours ? ours[2] === renamedStudent : false
-  const statusOk = ours ? ours[5] === "Under Review" : false
+  // The complaint is Reopened by this point in the journey; compare against the
+  // live DB rather than a status hardcoded for an earlier stage of the script.
+  const dbStatus = await q1(
+    `select status from public.complaints where complaint_no = ${lit(complaintNo)}`
+  )
+  const statusOk = ours && dbStatus ? ours[5] === dbStatus.status : false
 
   record(
     "E1",
