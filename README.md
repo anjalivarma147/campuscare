@@ -10,7 +10,7 @@ Diagrams (report-ready, exported from `Architecture.md`): [`docs/erd.svg`](./doc
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · Tailwind 4 · shadcn/ui (Base UI) · Supabase Auth + Postgres + RLS + Storage + Realtime · Zod + react-hook-form · Recharts · date-fns. Supabase is the only backend. Hosting: Netlify (primary, GitHub auto-deploy) with a secondary Vercel deployment.
+Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · Tailwind 4 · shadcn/ui (Base UI) · Supabase Auth + Postgres + RLS + Storage + Realtime · Zod + react-hook-form · Recharts · date-fns. Supabase is the only backend. Hosting: Netlify (GitHub auto-deploy from `main`).
 
 ## Local setup
 
@@ -62,9 +62,9 @@ One advisor warning remains: **Leaked Password Protection Disabled** — an Auth
 | `npm run build` | Production build (lint + types + prerender) |
 | `npm start` | Serve the production build |
 
-## Deployment (Netlify — primary)
+## Deployment (Netlify)
 
-The live production app is <https://clever-chaja-c8237b.netlify.app>, connected to GitHub `main` with automatic builds (`@netlify/plugin-nextjs@5`). `netlify.toml` carries the build command and cache headers. A second, CLI-deployed instance remains at <https://campuscare-psi-self.vercel.app>; Vercel cannot auto-deploy from this repo because its GitHub App is not installed on the account.
+The live production app is <https://clever-chaja-c8237b.netlify.app>, connected to GitHub `main` with automatic builds (`@netlify/plugin-nextjs@5`). `netlify.toml` carries the build command and cache headers. The app is no longer deployed on Vercel.
 
 1. Netlify dashboard → import the GitHub repo (build `npm run build`, publish `.next`). The Next.js plugin handles Server Actions and `proxy.ts`.
 2. **Site configuration → Environment variables** — the same three names as `.env.example`:

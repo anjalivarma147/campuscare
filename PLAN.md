@@ -1,7 +1,7 @@
 # CampusCare — System Analysis & Architecture Plan
 
 > **Status:** SUPERSEDED — replaced by `Architecture.md` (v1.0). Retained for history only; do not implement from this file.
-> **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · Supabase (Postgres + Auth + Storage) · Recharts · Lucide · Vercel
+> **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · shadcn/ui · Supabase (Postgres + Auth + Storage) · Recharts · Lucide · Netlify
 
 ---
 
@@ -28,7 +28,7 @@
                │ Server Components /          │ Client Components
                │ Server Actions               │ (supabase-js browser client)
                ▼                              ▼
-┌────────────────────────── Next.js (Vercel) ───────────────────┐
+┌────────────────────────── Next.js (Netlify) ───────────────────┐
 │  proxy.ts        → optimistic route redirects (login/admin)    │
 │  DAL (lib/dal)   → requireUser() / requireAdmin() per request  │
 │  Server Actions  → Zod validation → Supabase queries           │
@@ -423,7 +423,7 @@ export const requireAdmin = cache(async () => {
 | **5. Student extras** | Reopen with reason, feedback after resolution (one-time, immutable), notifications bell | Reopen and feedback flows enforce their DB rules |
 | **6. Admin management** | Student accounts (deactivate), categories CRUD | Deactivated student can't log in |
 | **7. Analytics & reports** | Recharts dashboard (status distribution, volume trend, category/priority breakdown, avg resolution time), **CSV export** | Charts render from real aggregated queries; CSV downloads |
-| **8. Polish & deploy** | Loading/empty/error states, responsive sidebar audit, Vercel deployment, env vars, README | Production URL working; `npm run lint && npm run build` green |
+| **8. Polish & deploy** | Loading/empty/error states, responsive sidebar audit, Netlify deployment, env vars, README | Production URL working; `npm run lint && npm run build` green |
 
 Each phase ends with a review checkpoint before the next begins.
 
@@ -446,4 +446,4 @@ SUPABASE_SECRET_KEY=sb_secret_...                         # service role key —
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | only passes through RLS — safe to expose |
 | `SUPABASE_SECRET_KEY` | `lib/supabase/service.ts` only, guarded by `import 'server-only'` | **bypasses RLS** — must never reach the browser bundle |
 
-No `SESSION_SECRET` is required: `@supabase/ssr` manages its own signed cookies. `.env.local` stays gitignored; the two public values are re-entered in Vercel's dashboard at deploy time.
+No `SESSION_SECRET` is required: `@supabase/ssr` manages its own signed cookies. `.env.local` stays gitignored; the two public values are re-entered in Netlify's dashboard at deploy time.

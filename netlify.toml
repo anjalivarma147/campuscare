@@ -1,5 +1,5 @@
 # Netlify configuration for CampusCare (primary hosting, GitHub auto-deploy).
-# A secondary Vercel deployment is still live but is not auto-deployed.
+# This is the project's sole deployment platform; Vercel is no longer used.
 
 [build]
   command = "npm run build"
