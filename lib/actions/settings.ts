@@ -15,22 +15,51 @@ export async function updateProfileAction(
   formData: FormData
 ): Promise<SettingsState> {
   const user = await requireUser()
-  const parsed = profileSchema.safeParse({ fullName: formData.get("fullName") })
+  const parsed = profileSchema.safeParse({
+    fullName: formData.get("fullName"),
+    department: formData.get("department") ?? "",
+  })
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your name and try again." }
+    return { error: parsed.error.issues[0]?.message ?? "Check your details and try again." }
   }
 
   const supabase = await createClient()
+  const avatar = formData.get("avatar")
+  let avatarPath = user.avatarPath
+
+  if (avatar instanceof File && avatar.size > 0) {
+    const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[
+      avatar.type
+    ]
+    if (!extension || avatar.size > 2 * 1024 * 1024) {
+      return { error: "Choose a JPG, PNG or WebP photo under 2 MB." }
+    }
+    // Ownership is enforced by the storage policy on the user-id folder prefix;
+    // the uploaded name is never derived from the client-supplied filename.
+    const path = `${user.id}/avatar-${crypto.randomUUID()}.${extension}`
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, avatar, { contentType: avatar.type, upsert: false })
+    if (uploadError) return { error: "Your photo could not be saved. Try again." }
+    avatarPath = path
+  }
+
   const { error } = await supabase
     .from("profiles")
-    .update({ full_name: parsed.data.fullName })
+    .update({
+      full_name: parsed.data.fullName,
+      department: parsed.data.department || null,
+      avatar_path: avatarPath,
+    })
     .eq("id", user.id)
 
-  if (error) return { error: "Your name could not be saved. Try again." }
+  if (error) return { error: "Your details could not be saved. Try again." }
 
+  revalidatePath("/settings")
+  revalidatePath("/admin/settings")
   revalidatePath("/dashboard")
   revalidatePath("/admin")
-  return { message: "Your name was updated." }
+  return { message: "Your profile was updated." }
 }
 
 export async function changePasswordAction(

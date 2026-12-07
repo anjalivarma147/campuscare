@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // Profile photos are served as short-lived signed URLs from Supabase Storage.
+    remotePatterns: [{ protocol: "https", hostname: "**.supabase.co" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

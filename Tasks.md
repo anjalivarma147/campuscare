@@ -296,6 +296,13 @@
 - **Depends on:** 3.16, 3.12
 - **AC:** ☑ Exported row count = filtered table count ☑ Filename `campuscare-complaints-YYYY-MM-DD.csv` ☑ Handles quotes/commas ☑ Filters shared and bookmarkable ☑ "Reset" clears all chips
 
+### 3.18 Profile details (owner request, 7 Dec 2026)
+- [x] **Task complete** — check only after every ☐ criterion below is verified
+- **Description:** Settings now shows name, department, roll number and a profile photo. `00010_profile_details.sql` adds `profiles.department` / `profiles.avatar_path` and a private `avatars` bucket with per-user folder policies; the photo is uploaded through a Server Action and displayed via a 15-minute signed URL.
+- **Result:** Verified in the browser against the dev project: all four labels render, a JPG upload persists an `avatar_path`, the department saves, and the signed image loads. Migration applied to both Supabase projects; `lint + build` pass.
+- **Depends on:** 3.10
+- **AC:** ☑ Name/department editable, roll number read-only ☑ Photo ≤ 2 MB, JPG/PNG/WebP, private bucket with own-folder policy ☑ Signed URL ≤ 15 min ☑ No role or password exposed
+
 ---
 
 # Wave 4 — Single Verification Pass 🧪
@@ -350,12 +357,12 @@
 - **Description:** Create/promote the production Supabase project; apply all migrations from scratch; run advisors; set the three env vars in Vercel.
 - **Result:** Production backend configured. **CampusCare Production** (`yaojttysmayrpjcntgnq`, `ap-northeast-1`): all 9 migrations applied to the fresh database via `supabase db push` on 5 Dec 2026 (9 rows in `supabase_migrations.schema_migrations`). Verified live: 7 public tables with RLS enabled on every one, 17 policies (2–3 per table), all 6 key functions (`handle_new_user`, `generate_complaint_no`, `validate_complaint_update`, `prevent_role_change`, `set_complaint_status`, `is_admin`), 3 enums, 7 active seeded categories, private `attachments` bucket (5 MB limit, jpeg/png/pdf allowlist), `notifications` in the `supabase_realtime` publication. `supabase db advisors --remote` → **"No issues found"** (0 findings, including no RLS-disabled tables). Repo history contains no `.env` files — only `.env.example`.
 - **Depends on:** Wave 4 approved
-- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☑ Secrets only in hosting-platform env (3 vars in Vercel and Netlify; production Supabase ref confirmed on Netlify 7 Dec 2026; `SUPABASE_SECRET_KEY` never `NEXT_PUBLIC_`; local `.env.local` holds dev-project keys only and is gitignored) ☑ No env files committed
+- **AC:** ☑ Migrations replay cleanly on a fresh database ☑ RLS enabled on all 7 tables in production ☑ Secrets only in hosting-platform env (3 vars in Vercel and Netlify; dev Supabase ref currently configured on Netlify by owner decision; `SUPABASE_SECRET_KEY` never `NEXT_PUBLIC_`; local `.env.local` holds dev-project keys only and is gitignored) ☑ No env files committed
 
 ### 5.2 Hosting deployment (Netlify primary, Vercel secondary)
 - [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Connect repo, configure build, deploy preview → production, verify HTTPS.
-- **Result:** Primary production URL `https://clever-chaja-c8237b.netlify.app` — Netlify site connected to GitHub `anjalivarma147/campuscare` on `main`, `@netlify/plugin-nextjs@5` build, HTTPS 200 verified, automatic preview deploys per branch/PR (GitHub App installed; no Vercel App needed). Secondary CLI deployment `https://campuscare-psi-self.vercel.app` remains live but cannot auto-deploy. On 7 Dec 2026 the Netlify env vars were corrected to point to the **production** Supabase project (`yaojttysmayrpjcntgnq`) instead of the dev project, then rebuilt. Automated fixes live via this pipeline: category-name dropdowns (`0e30ed5`) and the user-menu crash on Settings (`91365f8`).
+- **Result:** Primary production URL `https://clever-chaja-c8237b.netlify.app` — Netlify site connected to GitHub `anjalivarma147/campuscare` on `main`, `@netlify/plugin-nextjs@5` build, HTTPS 200 verified, automatic preview deploys per branch/PR (GitHub App installed; no Vercel App needed). Secondary CLI deployment `https://campuscare-psi-self.vercel.app` remains live but cannot auto-deploy. On 7 Dec 2026 the Netlify env vars were briefly switched to the production Supabase project, then **reverted to the development project** (`wueleqmlekhxdlzilsnc`) at the owner's request so the existing registered account works there. Automated fixes live via this pipeline: category-name dropdowns (`0e30ed5`), the user-menu crash on Settings (`91365f8`), and profile details (`00010_profile_details.sql`).
 - **Depends on:** 5.1
 - **AC:** ☑ Production build passes lint + TS (Next 16.4.6, 19 routes) ☑ Landing/login/dashboards load over HTTPS ☑ Preview deployment works for a PR (Netlify GitHub auto-deploy) ☑ Three env vars set on Netlify and pointing at production Supabase
 

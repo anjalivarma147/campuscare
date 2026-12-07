@@ -25,7 +25,7 @@ Next.js 16 (App Router, Cache Components, Turbopack, `proxy.ts`) · React 19 · 
 
 ## Database
 
-Migrations live in `supabase/migrations/` (`00001`–`00009`: extensions, schema, triggers, RLS, storage/realtime, category seed, grants, consolidated UPDATE policy, status RPC).
+Migrations live in `supabase/migrations/` (`00001`–`00010`: extensions, schema, triggers, RLS, storage/realtime, category seed, grants, consolidated UPDATE policy, status RPC, profile details).
 
 - Apply to the linked project: `supabase db push --remote` (the hosted project asks for confirmation; review the SQL first).
 - Check advisories: `supabase db advisors --remote`.
@@ -66,10 +66,10 @@ The live production app is <https://clever-chaja-c8237b.netlify.app>, connected 
 
 1. Netlify dashboard → import the GitHub repo (build `npm run build`, publish `.next`). The Next.js plugin handles Server Actions and `proxy.ts`.
 2. **Site configuration → Environment variables** — the same three names as `.env.example`:
-   - `NEXT_PUBLIC_SUPABASE_URL` — `https://<production-ref>.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_URL` — `https://<project-ref>.supabase.co`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the `sb_publishable_…` key
    - `SUPABASE_SECRET_KEY` — the `sb_secret_…` key — **server only, never `NEXT_PUBLIC_`**
-   Values live in the Supabase dashboard: **Project Settings → API keys** of the production project. The Netlify site must point at the **production** project, not the local development one.
+   Values live in the Supabase dashboard: **Project Settings → API keys**. The live Netlify site currently points at the **development** project (`wueleqmlekhxdlzilsnc`) by the project owner's decision, so the owner's registered account works there. A separate **production** project (`yaojttysmayrpjcntgnq`) is provisioned with all migrations but is not used by the live site; switching the three env vars to it invalidates accounts registered on the dev project.
 3. Push to `main` (or `netlify deploy --prod --build`) to deploy. Environment values are injected at build time — changing one requires a redeploy.
 4. HTTPS and per-PR preview URLs are automatic.
 

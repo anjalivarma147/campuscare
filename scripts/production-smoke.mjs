@@ -31,6 +31,10 @@ const REF = "yaojttysmayrpjcntgnq" // CampusCare Production
 const runAt = Number(process.env.SMOKE_RUN_ID || Date.now())
 const studentEmail = `smoke-student-${runAt}@campuscare.test`
 const adminEmail = `smoke-admin-${runAt}@campuscare.test`
+// profiles.roll_no is UNIQUE, so the roll must be as unique as the email —
+// a fixed value collides with any profile seeded by an earlier run.
+const studentRoll = `CSE-${runAt}`
+const adminRoll = `ADM-${runAt}`
 const studentName = "Asha Nair"
 const adminName = "Rohan Menon"
 // Satisfies the shared Zod rule: >= 8 chars, >= 1 letter, >= 1 digit.
@@ -171,7 +175,13 @@ async function ensureAccount(page, { name, email, rollNo }) {
     async () => {
       if (/\/(dashboard|admin)\/?$/.test(new URL(page.url()).pathname)) return "registered"
       const banner = await page.getByRole("alert").allInnerTexts()
-      if (banner.some((t) => t.includes("Could not create the account"))) return "exists"
+      if (banner.some((t) => t.includes("Could not create the account"))) {
+        const existing = await q1(`select 1 from auth.users where email = ${lit(email)}`)
+        // The register action uses one generic message for every failure, so the
+        // banner alone cannot distinguish "already registered" from a real error.
+        if (existing) return "exists"
+        throw new Error(`registration failed: ${banner.join(" | ")}`)
+      }
       return null
     },
     { timeout: 25000, label: "registration result" }
@@ -299,7 +309,7 @@ async function journey1Registration(ctx) {
   await student.screenshot({ path: attachmentPath }) // real image for the upload step
   record("G2", "landing page renders", h1.includes("Every complaint, accounted for."), `h1 = "${h1}"`)
 
-  const reg = await ensureAccount(student, { name: studentName, email: studentEmail, rollNo: "CSE-2024-118" })
+  const reg = await ensureAccount(student, { name: studentName, email: studentEmail, rollNo: studentRoll })
   const dashH1 = await student.locator("h1").first().innerText()
   // Exact first name varies on re-runs (the run renames the student), so assert the
   // greeting shape plus the landing route rather than a hard-coded name.
@@ -396,7 +406,7 @@ async function adminSetup(ctx) {
   await waitUntil(() => /\/login/.test(admin.url()), { label: "anonymous admin guard" })
   record("G3", "anonymous → /login for /admin", new URL(admin.url()).searchParams.get("next") === "/admin", admin.url())
 
-  const reg = await ensureAccount(admin, { name: adminName, email: adminEmail, rollNo: "CSE-2023-042" })
+  const reg = await ensureAccount(admin, { name: adminName, email: adminEmail, rollNo: adminRoll })
   const h1 = await admin.locator("h1").first().innerText()
   // Fresh run: registration must land on the student dashboard. Re-run with an already
   // promoted account: the login path goes straight to /admin (noted in the detail).
@@ -631,8 +641,8 @@ async function studentSettings(ctx) {
   await go(student, "/settings")
   await student.locator("#fullName").waitFor()
   await student.locator("#fullName").fill(renamedStudent)
-  await student.getByRole("button", { name: "Save name" }).click()
-  await student.getByText("Your name was updated.").first().waitFor({ timeout: 30000 })
+  await student.getByRole("button", { name: "Save profile" }).click()
+  await student.getByText("Your profile was updated.").first().waitFor({ timeout: 30000 })
 
   const shell = await student.locator('button:has-text("Nair")').count()
   const db = await q1(`select full_name from public.profiles where id = ${lit(studentUid)}`)

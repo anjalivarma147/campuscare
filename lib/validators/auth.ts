@@ -61,6 +61,11 @@ export const profileSchema = z.object({
     .trim()
     .min(2, "Enter at least 2 characters.")
     .max(80, "Keep your name under 80 characters."),
+  department: z
+    .string()
+    .trim()
+    .max(80, "Keep the department under 80 characters.")
+    .optional(),
 })
 
 export const passwordChangeSchema = z

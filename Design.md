@@ -513,7 +513,7 @@ Hero headline `display` 56 px, left-aligned, max 14 words; the live timeline pan
 | **My complaints** (`/complaints`) | Filter chips + search + full table (§15) with columns ID · Title · Category · Priority · Status · Filed. Row click → detail |
 | **Complaint detail** (`/complaints/[id]`) | Header: `h1` title + mono ID chip (copy button) + status badge + priority badge + filed date. Tabs: **Overview** (description, attachments with signed-URL previews, admin responses as a threaded list with avatar + timestamp) · **Timeline** (vertical rail: 12 px dot, 1 px line, each step = status, actor ("Dr. R. Menon"), timestamp, note) · **Feedback** (rating input or read-only summary). Contextual footer actions: **Reopen** (from Resolved/Rejected) · **Leave feedback** (Resolved only) |
 | **Notifications** (`/notifications`) | Two tabs: Unread / All. Rows: icon by type, title, body, relative time, unread = `--brand-50` bg. Header action: **Mark all as read** |
-| **Settings** (`/settings`) | Two 560 px panels stacked: Profile (name, email read-only, roll no) · Security (current/new/confirm password → **Update password**). Success toast each |
+| **Settings** (`/settings`) | Two 560 px panels stacked: Profile (64 px photo + uploader, name, department, email and roll number read-only, **Save profile**) · Security (current/new/confirm password → **Update password**). Success toast each |
 
 ### 26.3 Admin pages
 

@@ -159,7 +159,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 | Notifications | Bell in top bar + notifications page; types: status change, admin response, feedback request, reopen |
 | Reopen | Button on Resolved/Rejected complaints opens a dialog requiring a reason (min 10 chars) → status becomes `Reopened` |
 | Feedback | After resolution, a rating widget (1–5 stars + optional comment); one submission, then read-only |
-| Profile settings | View/edit full name, change password |
+| Profile settings | View/edit full name and department, view roll number (read-only), upload a private profile photo (JPG/PNG/WebP ≤ 2 MB, signed URL ≤ 15 min), change password |
 
 **Explicitly not available to students:** editing a complaint after submission, deleting a complaint, seeing other students' complaints, changing any role.
 
@@ -409,6 +409,8 @@ All numbers are computed from real queries (no mock data in production):
 | Field | Rule |
 |---|---|
 | Full name | 2–80 chars, trimmed |
+| Department | Optional, ≤ 80 chars, trimmed |
+| Profile photo | Optional, JPG/PNG/WebP, ≤ 2 MB, private bucket, signed URL ≤ 15 min |
 | Email | Valid email, unique (Auth handles uniqueness) |
 | Roll number | Optional, 3–20 chars, unique among students |
 | Password | Min 8 chars, must contain a letter and a number |

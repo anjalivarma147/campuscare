@@ -15,7 +15,9 @@ export type AppUser = {
   id: string
   email: string
   fullName: string
+  department: string | null
   rollNo: string | null
+  avatarPath: string | null
   role: UserRole
   isActive: boolean
 }
@@ -32,7 +34,7 @@ export async function getUser(): Promise<AppUser | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, roll_no, role, is_active")
+    .select("full_name, department, roll_no, avatar_path, role, is_active")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -43,10 +45,23 @@ export async function getUser(): Promise<AppUser | null> {
     id: user.id,
     email: user.email ?? "",
     fullName: profile.full_name,
+    department: profile.department,
     rollNo: profile.roll_no,
+    avatarPath: profile.avatar_path,
     role: profile.role,
     isActive: profile.is_active,
   }
+}
+
+/**
+ * Short-lived signed URL for the private avatar object (15 min). The bucket
+ * is private, so the path alone must never be rendered as a public URL.
+ */
+export async function getAvatarUrl(path: string | null): Promise<string | null> {
+  if (!path) return null
+  const supabase = await createClient()
+  const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 900)
+  return data?.signedUrl ?? null
 }
 
 /** Anonymous visitors go to /login, including deactivated accounts. */

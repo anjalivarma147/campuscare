@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useEffect, useRef } from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 
 import { changePasswordAction, updateProfileAction } from "@/lib/actions/settings"
@@ -13,9 +14,15 @@ import { Label } from "@/components/ui/label"
 export function SettingsForms({
   fullName,
   email,
+  department,
+  rollNo,
+  avatarUrl,
 }: {
   fullName: string
   email: string
+  department: string | null
+  rollNo: string | null
+  avatarUrl: string | null
 }) {
   const router = useRouter()
   const [profileState, profileAction, profilePending] = useActionState(updateProfileAction, {})
@@ -43,16 +50,69 @@ export function SettingsForms({
           Signed in as {email}. Roles are managed by administrators only.
         </p>
         <form action={profileAction} className="mt-4 flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-label font-medium text-ink-700">Profile photo</legend>
+            <div className="flex items-center gap-3">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={`${fullName}'s profile photo`}
+                  width={64}
+                  height={64}
+                  unoptimized
+                  className="size-16 rounded-full object-cover ring-1 ring-line"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-16 items-center justify-center rounded-full bg-brand-100 text-h3 font-medium text-brand-700"
+                >
+                  {fullName
+                    .split(" ")
+                    .map((part) => part[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()}
+                </span>
+              )}
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="avatar">Photo (optional)</Label>
+                <Input
+                  id="avatar"
+                  name="avatar"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="h-auto py-1.5"
+                />
+                <span className="text-meta text-ink-500">JPG, PNG or WebP · up to 2 MB</span>
+              </div>
+            </div>
+          </fieldset>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fullName">Full name</Label>
             <Input id="fullName" name="fullName" defaultValue={fullName} minLength={2} maxLength={80} required />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="department">Department (optional)</Label>
+            <Input
+              id="department"
+              name="department"
+              defaultValue={department ?? ""}
+              maxLength={80}
+              placeholder="e.g. Computer Science"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="rollNo">Roll number</Label>
+            <Input id="rollNo" value={rollNo ?? "—"} readOnly className="bg-canvas text-ink-700" />
+            <span className="text-meta text-ink-500">Roll number is set at registration.</span>
           </div>
           {profileState.error ? <ErrorBanner>{profileState.error}</ErrorBanner> : null}
           {profileState.message ? (
             <p role="status" className="text-meta text-success-600">{profileState.message}</p>
           ) : null}
           <Button type="submit" disabled={profilePending} className="self-start">
-            {profilePending ? "Saving…" : "Save name"}
+            {profilePending ? "Saving…" : "Save profile"}
           </Button>
         </form>
       </section>
