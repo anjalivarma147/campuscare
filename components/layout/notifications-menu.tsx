@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "cn"
+import type { RealtimeChannel } from "@supabase/supabase-js"
 
 /**
  * Design.md §13/§16 — bell with unread pill and a 380 px popover. Realtime
@@ -37,22 +38,41 @@ export function NotificationsMenu({
 
   useEffect(() => {
     const supabase = createClient()
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        () => router.refresh()
-      )
-      .subscribe()
+    let cancelled = false
+    let channel: RealtimeChannel | null = null
+
+    // Realtime validates the `user_id` filter with the role carried by the join's
+    // access_token. Joining before the cookie session is restored sends the join as
+    // `anon`, which has no privilege on `notifications`, and Supabase permanently
+    // rejects the subscription ("invalid column for filter user_id"). Restore the
+    // session and attach the token *before* subscribing; if that fails we still
+    // subscribe and rely on the router.refresh fallback.
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (data.session) await supabase.realtime.setAuth(data.session.access_token)
+      } catch (e) {
+        console.error("realtime auth token unavailable; subscribing unauthenticated", e)
+      }
+      if (cancelled) return
+      channel = supabase
+        .channel(`notifications:${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${userId}`,
+          },
+          () => router.refresh()
+        )
+        .subscribe()
+    })()
 
     return () => {
-      void supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) void supabase.removeChannel(channel)
     }
   }, [userId, router])
 
