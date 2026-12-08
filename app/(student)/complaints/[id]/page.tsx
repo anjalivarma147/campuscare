@@ -7,7 +7,7 @@ import { PriorityBadge } from "@/components/complaints/priority-badge"
 import { StatusBadge } from "@/components/complaints/status-badge"
 import { StatusTimeline } from "@/components/complaints/status-timeline"
 import { ComplaintTabs } from "@/components/complaints/complaint-tabs"
-import { FeedbackForm } from "@/components/complaints/feedback-form"
+import { FeedbackForm, FeedbackSummary } from "@/components/complaints/feedback-form"
 import { ReopenDialog } from "@/components/complaints/reopen-dialog"
 import { EmptyState } from "@/components/layout/empty-state"
 import { PageHeader } from "@/components/layout/page-header"
@@ -147,29 +147,13 @@ export default async function ComplaintDetailPage({
 
   const feedbackPanel = (
     <section className={PANEL}>
-      {feedback ? (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-h3 text-ink-900">Your feedback</h2>
-          <div className="flex items-center gap-1" aria-label={`${feedback.rating} out of 5 stars`}>
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Star
-                key={index}
-                aria-hidden="true"
-                className={`size-4 ${index < feedback.rating ? "fill-current text-warning-600" : "text-ink-300"}`}
-              />
-            ))}
-          </div>
-          {feedback.comment ? <p className="text-body text-ink-700">{feedback.comment}</p> : null}
-          <p className="text-meta text-ink-500">Your feedback is on record and cannot be edited.</p>
-        </div>
-      ) : isOwner ? (
-        <div className="flex flex-col gap-4">
-          <h2 className="text-h3 text-ink-900">Share your feedback</h2>
-          <p className="text-body text-ink-500">
-            Rate how this was handled. You can only submit feedback once.
-          </p>
-          <FeedbackForm complaintId={complaint.id} />
-        </div>
+      {isOwner ? (
+        // Mounted for the owner at all times (it renders the saved summary
+        // itself once feedback exists) so its success effect survives the
+        // revalidation that stores the feedback — see FeedbackForm.
+        <FeedbackForm complaintId={complaint.id} existing={feedback} />
+      ) : feedback ? (
+        <FeedbackSummary feedback={feedback} />
       ) : (
         <EmptyState
           icon={Star}
@@ -199,8 +183,11 @@ export default async function ComplaintDetailPage({
             </span>
           </span>
         }
+        // Mounted for the owner at all times (rendering nothing once reopen is
+        // unavailable) so the dialog's success effect survives the status flip
+        // and the "Complaint reopened" toast actually shows — see ReopenDialog.
         actions={
-          canReopen ? <ReopenDialog complaintId={complaint.id} /> : undefined
+          isOwner ? <ReopenDialog complaintId={complaint.id} allowed={canReopen} /> : undefined
         }
       />
       <ComplaintTabs overview={overview} timeline={timeline} feedback={feedbackPanel} />

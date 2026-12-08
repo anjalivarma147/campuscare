@@ -5,8 +5,9 @@ viva preparation appendix. Every claim below is drawn from the project documenta
 `PRD.md`, `Architecture.md`, `Design.md`, `Rules.md` and `Tasks.md` — and from the verification
 results recorded in `Tasks.md`. No numbers, features or test outcomes are invented here.
 
-**Status at time of writing** (per `Tasks.md`): Waves 1–4 are complete and verified with
-`lint + build` green; Wave 5 (Deployment & Documentation) is in progress.
+**Status at time of writing** (per `Tasks.md`): all five waves are complete and verified —
+`lint + build` green on `main`, the production smoke test passed 31/31 on the live deployment,
+and the documentation set is consistent with the shipped app.
 
 ---
 
@@ -161,7 +162,7 @@ single status column cannot answer (`Architecture.md` §6.1).
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `profiles` | `id` PK (equals `auth.users.id`), `full_name`, `role` enum, `roll_no` unique, `is_active`, timestamps | One row per authenticated user; created by trigger on signup |
+| `profiles` | `id` PK (equals `auth.users.id`), `full_name`, `role` enum, `roll_no` unique, `is_active`, `department`, `avatar_path`, timestamps | One row per authenticated user; created by trigger on signup |
 | `categories` | `id` PK, `name` unique, `description`, `is_active`, `created_at` | Soft-deleted via `is_active`, never hard-deleted |
 | `complaints` | `id` uuid PK, `complaint_no` unique, `student_id` FK, `category_id` FK, `title`, `description`, `priority` enum, `status` enum, `attachments` jsonb, `resolved_at`, timestamps | Core entity; attachment paths stored as jsonb (ADR-7) |
 | `responses` | `id` PK, `complaint_id` FK, `author_id` FK, `body`, `created_at` | Admin replies |
@@ -447,15 +448,31 @@ in Wave 4 (the security pass runs exactly once). Only what `Tasks.md` records is
   `lint + build` pass, **no unfinished markers remain anywhere in the codebase**, and checkpoint
   approval was received before Wave 5.
 
+### Wave 5 — Deployment & documentation
+
+- **5.2/5.3 Deployment:** Netlify auto-deploys `main` over HTTPS with three env vars in all
+  deploy contexts; Supabase Auth hardened (`site_url` + Netlify URL in the redirect allowlist,
+  `password_min_length = 8`, mailer autoconfirm, HIBP rejected on the free plan and documented).
+- **5.4 Production smoke test:** `scripts/production-smoke.mjs` against the live URL on 7 Dec
+  2026 → **31/31 checks PASS** (run id `1796652000000`), covering both PRD journeys end-to-end,
+  signed-attachment URLs, realtime bell, security spot-check (student blocked from `/admin`)
+  and report/export numbers cross-checked with manual SQL.
+- **5.5 Repository polish:** fresh-clone setup works, no secrets in the README or history, all
+  five docs linked, `lint + build` green on `main`.
+- **5.6 Evidence pack:** 17 live screenshots in `docs/screenshots/`; `docs/erd.svg` and
+  `docs/dfd.svg` validated against migrations `00001`–`00010`.
+- **Known limitation (owner action):** the forgot-password email cannot be delivered until SMTP
+  is configured in the Supabase dashboard — the code path itself is complete and covered by the
+  auth flow.
+
 ### Wave gate and current state
 
-- `Tasks.md` status: **Waves 1–4 complete and verified (`lint + build` green)** — Wave 5
-  (Deployment & Documentation) in progress.
-- Wave 5's repository-polish criteria (5.5) are recorded as verified: the **fresh-clone setup
-  instructions work**, the README contains **no secrets**, all five documentation files are
-  linked, and **lint + build pass on `main`**.
-- Remaining Wave 5 items (production smoke test, screenshots/diagrams, this report, final
-  consistency pass) are tracked in `Tasks.md`.
+- `Tasks.md` status: **all five waves complete and verified** — Waves 1–4 shipped the product
+  and passed the single verification pass; Wave 5 (Deployment & Documentation) finished with a
+  **31/31 production smoke run** (`run id 1796652000000`, 7 Dec 2026), **17 live screenshots**
+  plus the ERD/DFD in `docs/`, and the repository-polish criteria (5.5) recorded as verified: the
+  **fresh-clone setup instructions work**, the README contains **no secrets**, all five
+  documentation files are linked, and **lint + build pass on `main`**.
 
 ---
 
@@ -484,18 +501,37 @@ database rollbacks are follow-up migrations, never an unapproved `drop`.
 
 - **Supabase production project "CampusCare Production"** has been created in region
   **ap-northeast-1**.
-- Migrations are **replayed from `supabase/migrations/` (`00001`–`00009`)** onto that project —
+- Migrations are **replayed from `supabase/migrations/` (`00001`–`00010`)** onto that project —
   extensions, schema, triggers, RLS, storage/realtime, category seed, grants, the consolidated
-  UPDATE policy and the status RPC — giving RLS-enabled tables and the full trigger set on a
-  fresh database.
+  UPDATE policy, the status RPC and the profile-details columns — giving RLS-enabled tables and
+  the full trigger set on a fresh database.
 - **Netlify hosts the Next.js application** with exactly three environment variables:
   - `NEXT_PUBLIC_SUPABASE_URL` — client-safe by design
   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — client-safe; only ever passes *through* RLS
   - `SUPABASE_SECRET_KEY` — **server-only**, never carries the `NEXT_PUBLIC_` prefix, read only
     inside `lib/supabase/service.ts`
+- The three variables are set in **all four Netlify deploy contexts** (dev, branch-deploy,
+  deploy-preview, production). At the owner's request they currently point at the **development
+  Supabase project** (`wueleqmlekhxdlzilsnc`) so the accounts registered during development keep
+  working on the live site; the production project is a configuration change away (same three
+  variable names, values from the production project).
+- The Supabase Auth **redirect allowlist** on the configured project includes
+  `https://clever-chaja-c8237b.netlify.app/**` (plus localhost for local work), and `site_url`
+  is the production URL — verified by management-API read-back after the PATCH (task 5.3).
 - `.env.local` is gitignored; no environment files or credentials are committed.
 
-The verified production URL and post-deploy smoke-test results are appended in the final documentation pass.
+### Live deployment + post-deploy verification
+
+- **Production URL:** <https://clever-chaja-c8237b.netlify.app> — Netlify site connected to
+  GitHub `main`, automatic production builds on push and a preview URL per pull request.
+  Vercel is retained only as a non-auto-deploying secondary (`Architecture.md` §18).
+- **Production smoke test** (`scripts/production-smoke.mjs`, run id `1796652000000`, 7 Dec
+  2026): **31/31 checks passed** against the live URL — anonymous guards, role-aware signup,
+  complaint filing with attachment via signed URL, admin triage and transitions, realtime
+  notification bell, one-shot feedback, reopen + loop-back, profile edit, CSV export matching the
+  filtered table, report charts matching manual SQL counts, and the student → `/admin` redirect.
+- **Screenshots:** 17 PNGs of the live app in `docs/screenshots/`; ERD and DFD in
+  `docs/erd.svg` / `docs/dfd.svg`, validated against migrations `00001`–`00010`.
 
 ---
 
@@ -620,8 +656,9 @@ SSO, PDF reports (CSV only) and Edge Functions.
    timeline → **Reopen** with a reason of at least 10 characters → status becomes `Reopened` and
    the admin is notified.
 7. **Admin resolves again:** move **Reopened → Under Review → In Progress → Resolved**.
-8. **Student rates:** **Leave feedback** → pick a star rating, optionally comment → submit, then
-   show the read-only summary; a second attempt is refused with "already rated".
+8. **Student rates:** open the **Feedback** tab → pick a star rating, optionally comment →
+   **Submit feedback**, then show the read-only summary and the confirmation toast; a second
+   attempt is refused with "already rated".
 9. **Export:** as admin, open **Reports**, apply a filter, click **Export CSV** and show that the
    downloaded file's row count matches the filtered table.
 10. **Security spot-check (10 seconds):** while signed in as the student, visit `/admin`

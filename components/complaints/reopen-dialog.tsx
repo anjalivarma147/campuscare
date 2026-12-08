@@ -18,8 +18,23 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
-/** PRD §13 — action dialog (520 px): reopen with a 10–500 character reason. */
-export function ReopenDialog({ complaintId }: { complaintId: string }) {
+/**
+ * PRD §13 — action dialog (520 px): reopen with a 10–500 character reason.
+ *
+ * The parent keeps this component MOUNTED across the status change and only
+ * passes `allowed=false` once the complaint leaves a terminal state. Unmounting
+ * it instead (as the page used to) killed the success effect below: the
+ * revalidated RSC payload that flips the status arrives in the same commit as
+ * `state.success`, so the component was removed before its effect could run and
+ * the confirmation toast was never shown (caught by the 5.4 production smoke).
+ */
+export function ReopenDialog({
+  complaintId,
+  allowed = true,
+}: {
+  complaintId: string
+  allowed?: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [state, action, pending] = useActionState(reopenComplaintAction, {})
@@ -32,6 +47,8 @@ export function ReopenDialog({ complaintId }: { complaintId: string }) {
     void import("sonner").then(({ toast }) => toast.success("Complaint reopened"))
     router.refresh()
   }, [state.success, router])
+
+  if (!allowed) return null
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
