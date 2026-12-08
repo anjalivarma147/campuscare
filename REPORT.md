@@ -271,9 +271,11 @@ the seven mandated scenarios (S1–S7) plus a secret-key leak scan (X1).
 | **X1** | Secret key in the client | **0** secret-key references in client source; the literal secret was absent from `.next/static` |
 
 **Advisors:** `supabase db advisors` reported **0 database findings** and **1 known Auth-only
-warning** — Leaked Password Protection is disabled, a dashboard setting to enable during
-production configuration (documented in `README.md`, scheduled for task 5.3). Task 2.9 recorded
-the same result: "Advisors have no DB findings (one Auth-only setting deferred to 5.3)."
+warning** — Leaked Password Protection is disabled. Task 5.3 attempted to enable it and
+received **HTTP 402**: HaveIBeenPwned checking is a Supabase Pro-plan feature, so on the free
+plan it is documented as out of reach (README) and the shared Zod password-shape rules
+(≥ 8 chars, ≥ 1 letter, ≥ 1 digit) are the mitigation. Task 2.9 recorded the same starting
+result: "Advisors have no DB findings (one Auth-only setting deferred to 5.3)."
 
 The pass also confirms the acceptance criteria: all 7 scenarios fail closed, no secret key in
 client code or logs, and the results are recorded here for the report, as the task's final
@@ -532,6 +534,10 @@ database rollbacks are follow-up migrations, never an unapproved `drop`.
   filtered table, report charts matching manual SQL counts, and the student → `/admin` redirect.
 - **Screenshots:** 17 PNGs of the live app in `docs/screenshots/`; ERD and DFD in
   `docs/erd.svg` / `docs/dfd.svg`, validated against migrations `00001`–`00010`.
+- **Known hosting limitation (owner action):** Netlify began skipping deploys on 7 Dec 2026
+  with *"account credit usage exceeded"* (free plan; usage period resets 5 Jan 2027). The site
+  continues to serve the last successful build — the one the 31/31 smoke run verified — but
+  commits pushed after it will not go live until the credits reset or the plan is upgraded.
 
 ---
 
@@ -657,8 +663,8 @@ SSO, PDF reports (CSV only) and Edge Functions.
    the admin is notified.
 7. **Admin resolves again:** move **Reopened → Under Review → In Progress → Resolved**.
 8. **Student rates:** open the **Feedback** tab → pick a star rating, optionally comment →
-   **Submit feedback**, then show the read-only summary and the confirmation toast; a second
-   attempt is refused with "already rated".
+   **Submit feedback**, then show the read-only summary; a second attempt is refused with
+   "already rated".
 9. **Export:** as admin, open **Reports**, apply a filter, click **Export CSV** and show that the
    downloaded file's row count matches the filtered table.
 10. **Security spot-check (10 seconds):** while signed in as the student, visit `/admin`

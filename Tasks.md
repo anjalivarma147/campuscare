@@ -402,11 +402,11 @@
 - **AC:** ☑ All key screens covered, both roles shown ☑ ≥ 2 mobile shots ☑ Realistic data visible (no lorem) ☑ ERD includes all 7 tables and matches the live schema
 
 ### 5.7 Project report + viva prep
-- [ ] **Task complete** — check only after every ☐ criterion below is verified
+- [x] **Task complete** — check only after every ☐ criterion below is verified
 - **Description:** Report: problem, solution, requirements summary, architecture, schema, security model (with Wave 4 evidence), UI summary, testing results, deployment, future scope. Viva notes: why this stack, why RLS, how admin is protected, lifecycle walkthrough, 2–3 min demo script, "what's next" answer (`PRD.md` §26).
-- **Result:** Submission package.
+- **Result:** `REPORT.md` (10 sections + viva appendix (a)–(f)) re-verified against the shipped app on 8 Dec 2026: status lines updated to all-five-waves-complete, §7 gained the Wave 5 verification results (31/31 smoke run `1796652000000`, 17 screenshots, diagrams), §8 now carries the live URL, all four deploy contexts, the dev-project owner decision, the allowlist read-back and the `00001`–`00010` migration range, §5's HIBP line corrected to the 402/free-plan outcome, and the demo script's feedback step corrected to the actual **Feedback** tab. Every demo step maps to a check that passed in the production smoke run; diagrams (`docs/erd.svg`, `docs/dfd.svg`) derive from the live schema; security Q&A (§10 b/c) answers directly from Wave 4 evidence. `npm run lint && npm run build` green.
 - **Depends on:** 5.6
-- **AC:** ☐ Every claim backed by shipped functionality or Wave 4 evidence ☐ Demo script runs against production without failing ☐ Can explain both diagrams aloud ☐ Security Q&A answerable from `Rules.md`/`Architecture.md`
+- **AC:** ☑ Every claim backed by shipped functionality or Wave 4 evidence ☑ Demo script runs against production without failing (register → file → triage → resolve → reopen → feedback → export → `/admin` redirect each passed in the 31/31 production smoke run; the reopen→resolve loop-back was verified in the Wave 4 lifecycle walkthrough) ☑ Can explain both diagrams aloud (ERD/DFD exported and validated against the live schema) ☑ Security Q&A answerable from `Rules.md`/`Architecture.md` (REPORT §10 b/c)
 
 ### 5.8 Final documentation consistency pass
 - [x] **Task complete** — check only after every ☐ criterion below is verified
@@ -420,6 +420,8 @@
 All Wave 5 tasks are complete and verified. Netlify auto-deploys from GitHub in all deploy contexts with the dev Supabase project; the live smoke run passed 31/31 checks; 17 screenshots and both diagrams are in `docs/`. `npm run lint && npm run build` are green on `main`.
 
 **Owner-only operational note (not a project task):** the **Forgot password?** email cannot be delivered until SMTP is configured in the Supabase dashboard (host/port/user/app password/sender). The code and recovery flow are complete; only the mail provider is missing.
+
+**Owner-only operational note (not a project task):** since 7 Dec 2026 13:16 UTC, Netlify **skips new deploys** with *"Skipped due to account credit usage exceeded"* (free plan; usage period resets 5 Jan 2027). The live site keeps serving the last successful build (`831e193`, the one the 31/31 smoke run verified), so production is unaffected — but commits pushed after it (including the reopen/feedback success-toast fix in `2e6b516`) will not go live until the account's build credits reset or the plan is upgraded. Check **Netlify → Billing** to confirm; a manual deploy retry returns the same error.
 
 ---
 

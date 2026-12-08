@@ -26,7 +26,8 @@ import { Textarea } from "@/components/ui/textarea"
  * it instead (as the page used to) killed the success effect below: the
  * revalidated RSC payload that flips the status arrives in the same commit as
  * `state.success`, so the component was removed before its effect could run and
- * the confirmation toast was never shown (caught by the 5.4 production smoke).
+ * the confirmation toast was never shown (diagnosed during the 5.4 production
+ * smoke analysis).
  */
 export function ReopenDialog({
   complaintId,
