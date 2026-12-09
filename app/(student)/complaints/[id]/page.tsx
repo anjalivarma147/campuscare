@@ -52,7 +52,9 @@ export default async function ComplaintDetailPage({
   const { complaint, responses, history, feedback } = detail
   const viewer = await requireUser()
   const isOwner = viewer.role === "student" && complaint.student_id === viewer.id
-  const canReopen = isOwner && ["Resolved", "Rejected"].includes(complaint.status)
+  const isTerminal = ["Resolved", "Rejected"].includes(complaint.status)
+  const canReopen = isOwner && isTerminal
+  const canGiveFeedback = isOwner && isTerminal
   const supabase = await createClient()
   const [{ data: category }] = await Promise.all([
     supabase.from("categories").select("name").eq("id", complaint.category_id).maybeSingle(),
@@ -150,8 +152,13 @@ export default async function ComplaintDetailPage({
       {isOwner ? (
         // Mounted for the owner at all times (it renders the saved summary
         // itself once feedback exists) so its success effect survives the
-        // revalidation that stores the feedback — see FeedbackForm.
-        <FeedbackForm complaintId={complaint.id} existing={feedback} />
+        // revalidation that stores the feedback — see FeedbackForm. `allowed`
+        // keeps the one-shot form off active complaints (PRD §17).
+        <FeedbackForm
+          complaintId={complaint.id}
+          existing={feedback}
+          allowed={canGiveFeedback}
+        />
       ) : feedback ? (
         <FeedbackSummary feedback={feedback} />
       ) : (

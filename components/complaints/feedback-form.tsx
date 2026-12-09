@@ -7,6 +7,7 @@ import { cn } from "cn"
 
 import { submitFeedbackAction } from "@/lib/actions/feedback"
 import { ErrorBanner } from "@/components/layout/error-state"
+import { EmptyState } from "@/components/layout/empty-state"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -43,13 +44,19 @@ export function FeedbackSummary({ feedback }: { feedback: ExistingFeedback }) {
  * `state.success`, so the component was removed before its effect could run and
  * the confirmation toast was never shown (diagnosed during the 5.4 production
  * smoke analysis).
+ *
+ * `allowed` is the PRD §17 rule: feedback exists only for Resolved/Rejected
+ * complaints. The parent passes it from the server so the form is never offered
+ * for an active complaint, where the RLS insert policy would reject the write.
  */
 export function FeedbackForm({
   complaintId,
   existing = null,
+  allowed = true,
 }: {
   complaintId: string
   existing?: ExistingFeedback | null
+  allowed?: boolean
 }) {
   const router = useRouter()
   const [state, action, pending] = useActionState(submitFeedbackAction, {})
@@ -64,6 +71,17 @@ export function FeedbackForm({
   }, [state.success, router])
 
   if (existing) return <FeedbackSummary feedback={existing} />
+
+  if (!allowed) {
+    return (
+      <EmptyState
+        icon={Star}
+        title="You can give feedback after a complaint is rejected or solved."
+        description="An administrator has to close the case before you can rate it."
+        className="py-10"
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">

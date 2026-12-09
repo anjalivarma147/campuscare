@@ -25,6 +25,21 @@ export async function submitFeedbackAction(
   }
 
   const supabase = await createClient()
+
+  // PRD §17 and RLS `feedback_insert_own_resolved`: the write is only legal
+  // from a terminal state. Checking here turns an otherwise opaque RLS denial
+  // into a message the student can act on (the form is also hidden in the UI).
+  const { data: complaint } = await supabase
+    .from("complaints")
+    .select("status")
+    .eq("id", parsed.data.complaintId)
+    .maybeSingle()
+  if (!complaint || !["Resolved", "Rejected"].includes(complaint.status)) {
+    return {
+      error: "You can give feedback only after a complaint is rejected or solved.",
+    }
+  }
+
   const { error } = await supabase.from("feedback").insert({
     complaint_id: parsed.data.complaintId,
     student_id: user.id,
