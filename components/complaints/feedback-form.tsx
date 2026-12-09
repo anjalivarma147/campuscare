@@ -77,7 +77,7 @@ export function FeedbackForm({
       <EmptyState
         icon={Star}
         title="You can give feedback after a complaint is rejected or solved."
-        description="An administrator has to close the case before you can rate it."
+        description="Feedback becomes available after this complaint is resolved or rejected."
         className="py-10"
       />
     )

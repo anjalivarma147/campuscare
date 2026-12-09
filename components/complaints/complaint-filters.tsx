@@ -15,13 +15,8 @@ import { COMPLAINT_PRIORITIES, COMPLAINT_STATUSES } from "@/lib/constants"
  */
 export function ComplaintFilters({
   categories,
-  students,
-  showDate = false,
 }: {
   categories: Array<{ id: string; name: string }>
-  /** Admin-only: student and date filters (PRD §18). */
-  students?: Array<{ id: string; full_name: string }>
-  showDate?: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -31,9 +26,6 @@ export function ComplaintFilters({
   const status = searchParams.get("status") ?? ""
   const category = searchParams.get("category") ?? ""
   const priority = searchParams.get("priority") ?? ""
-  const student = searchParams.get("student") ?? ""
-  const dateFrom = searchParams.get("from") ?? ""
-  const dateTo = searchParams.get("to") ?? ""
 
   function update(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
@@ -57,14 +49,6 @@ export function ComplaintFilters({
       ? { key: "category", label: `Category: ${categories.find((c) => c.id === category)?.name ?? category}` }
       : null,
     priority ? { key: "priority", label: `Priority: ${priority}` } : null,
-    student
-      ? {
-          key: "student",
-          label: `Student: ${students?.find((s) => s.id === student)?.full_name ?? student}`,
-        }
-      : null,
-    dateFrom ? { key: "from", label: `From: ${dateFrom}` } : null,
-    dateTo ? { key: "to", label: `To: ${dateTo}` } : null,
     searchParams.get("q") ? { key: "q", label: `Search: ${searchParams.get("q")}` } : null,
   ].filter(Boolean) as Array<{ key: string; label: string }>
 
@@ -130,44 +114,6 @@ export function ComplaintFilters({
             ))}
           </SelectContent>
         </Select>
-        {students ? (
-          <Select
-            key={`student-${student}`}
-            defaultValue={student || null}
-            onValueChange={(value) => update("student", value ?? "")}
-          >
-            <SelectTrigger aria-label="Filter by student" className="w-[150px]">
-              <SelectValue placeholder="Student">
-                {(value) => students.find((item) => item.id === value)?.full_name ?? "Student"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {students.map((item) => (
-                <SelectItem key={item.id} value={item.id}>{item.full_name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
-        {showDate ? (
-          <>
-            <Input
-              type="date"
-              aria-label="Filed from"
-              value={dateFrom}
-              max={dateTo || undefined}
-              onChange={(event) => update("from", event.target.value)}
-              className="w-[150px]"
-            />
-            <Input
-              type="date"
-              aria-label="Filed to"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={(event) => update("to", event.target.value)}
-              className="w-[150px]"
-            />
-          </>
-        ) : null}
         {chips.length > 0 ? (
           <Button variant="ghost" size="sm" onClick={() => router.replace(pathname, { scroll: false })}>
             Reset

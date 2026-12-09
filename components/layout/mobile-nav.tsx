@@ -18,10 +18,8 @@ import {
  * it; clicking a nav link closes it too.
  */
 export function MobileNav({
-  role,
   user,
 }: {
-  role: "student" | "admin"
   user: AppUser
 }) {
   const [open, setOpen] = useState(false)
@@ -47,7 +45,7 @@ export function MobileNav({
           if ((event.target as HTMLElement).closest("a")) setOpen(false)
         }}
       >
-        <SidebarNav role={role} user={user} />
+        <SidebarNav user={user} />
       </DialogContent>
     </Dialog>
   )

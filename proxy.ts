@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from "next/server"
  *    dead session ping-pong between /login and /dashboard forever.
  *
  * 2. **Optimistic redirects** — protected prefixes require *some* session.
- *    Authorization (role, is_active, server-verified identity) still happens
+ *    Active-account and server-verified identity checks still happen
  *    in lib/dal.ts on every page and action; RLS is the final layer.
  */
 const PROTECTED = [
@@ -23,7 +23,6 @@ const PROTECTED = [
   "/complaints",
   "/notifications",
   "/settings",
-  "/admin",
 ] as const
 
 const isAuthCookie = (name: string) =>

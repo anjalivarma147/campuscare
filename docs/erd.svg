@@ -11,7 +11,7 @@
     <text x="54" y="133" font-size="15" font-weight="700" fill="#FFFFFF">profiles</text>
     <text x="54" y="168" font-size="13" fill="#0F172A" font-family="Geist Mono, monospace">id  PK  = auth.users.id</text>
     <text x="54" y="190" font-size="13" fill="#0F172A">full_name</text>
-    <text x="54" y="212" font-size="13" fill="#0F172A">role  enum  (student|admin)</text>
+    <text x="54" y="212" font-size="13" fill="#0F172A">role  enum  (legacy-compatible)</text>
     <text x="54" y="234" font-size="13" fill="#0F172A">roll_no  UK</text>
     <text x="54" y="256" font-size="13" fill="#0F172A">is_active</text>
     <text x="54" y="278" font-size="13" fill="#0F172A">created_at · updated_at</text>

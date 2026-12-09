@@ -10,8 +10,7 @@ import type { Database } from "@/types/database";
  * so Row Level Security applies automatically — a student can never read
  * another student's rows, even if application code forgets a check.
  *
- * Rules: use this everywhere in server code except the rare admin-only
- * operation that RLS itself blocks (then use lib/supabase/service.ts).
+ * Use this client for all user-scoped server reads and writes.
  */
 export async function createClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

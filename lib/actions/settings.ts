@@ -64,9 +64,7 @@ export async function updateProfileAction(
   }
 
   revalidatePath("/settings")
-  revalidatePath("/admin/settings")
   revalidatePath("/dashboard")
-  revalidatePath("/admin")
   return { message: "Your profile was updated." }
 }
 

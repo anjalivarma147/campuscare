@@ -51,7 +51,7 @@ export default async function ComplaintDetailPage({
 
   const { complaint, responses, history, feedback } = detail
   const viewer = await requireUser()
-  const isOwner = viewer.role === "student" && complaint.student_id === viewer.id
+  const isOwner = complaint.student_id === viewer.id
   const isTerminal = ["Resolved", "Rejected"].includes(complaint.status)
   const canReopen = isOwner && isTerminal
   const canGiveFeedback = isOwner && isTerminal
@@ -108,10 +108,10 @@ export default async function ComplaintDetailPage({
       </section>
 
       <section className={PANEL}>
-        <h2 className="text-h3 text-ink-900">Administrator responses</h2>
+        <h2 className="text-h3 text-ink-900">Responses</h2>
         {responses.length === 0 ? (
           <p className="mt-2 text-body text-ink-500">
-            No responses yet. You will be notified when an administrator replies.
+            No responses yet. Updates will appear here.
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-4">

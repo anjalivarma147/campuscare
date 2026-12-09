@@ -48,23 +48,20 @@ export async function loginAction(
   // the login page must not reveal which addresses are registered.
   if (error) return { error: "Email or password is incorrect." }
 
-  // Scope to the session user: the profiles policy also lets admins read every
-  // row, so an unscoped maybeSingle() fails with PGRST116 as soon as a second
-  // profile exists and the account would look inactive.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, is_active")
+    .select("is_active")
     .eq("id", data.user.id)
     .maybeSingle()
 
   if (!profile?.is_active) {
     await supabase.auth.signOut()
     return {
-      error: "This account is inactive. Contact an administrator.",
+      error: "This account is inactive. Contact CampusCare support.",
     }
   }
 
-  redirect(profile.role === "admin" ? "/admin" : "/dashboard")
+  redirect("/dashboard")
 }
 
 export async function registerAction(
@@ -147,25 +144,56 @@ export async function requestPasswordResetAction(
 
   const requestHeaders = await headers()
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https"
-  const origin = host ? `${protocol}://${host}` : "https://clever-chaja-c8237b.netlify.app"
+  const protocol =
+    requestHeaders.get("x-forwarded-proto") ??
+    (process.env.NODE_ENV === "development" ? "http" : "https")
+  const origin = host
+    ? `${protocol}://${host}`
+    : process.env.NODE_ENV === "development"
+      ? "http://localhost:3000"
+      : "https://clever-chaja-c8237b.netlify.app"
+  const email = parsed.data.email.trim().toLowerCase()
+  const redirectTo = `${origin}/reset-password`
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${origin}/reset-password`,
-  })
+  let error: { status?: number; code?: string; message: string } | null = null
+  try {
+    error = (
+      await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo,
+      })
+    ).error
+  } catch (caught) {
+    error = {
+      code: "request_failed",
+      message: caught instanceof Error ? caught.message : "Unknown error",
+    }
+  }
+
   if (error) {
+    console.error("[auth] Supabase password-reset email request failed", {
+      status: error.status,
+      code: error.code,
+      message: error.message,
+    })
+    const devRequestDiagnostic = `Password-reset email request failed (${error.code ?? error.status}): ${error.message}`
     if (error.status === 429 || error.code === "over_email_send_rate_limit") {
-      return { error: "Too many reset requests. Wait a few minutes and try again." }
+      return {
+        error: "Too many reset requests. Wait a few minutes and try again.",
+        ...(process.env.NODE_ENV === "development"
+          ? { devDiagnostic: devRequestDiagnostic }
+          : {}),
+      }
     }
     return {
       error:
-        "Couldn't send the reset email. If this keeps happening, contact an administrator.",
+        "Couldn't send the reset email. If this keeps happening, contact CampusCare support.",
+      ...(process.env.NODE_ENV === "development"
+        ? { devDiagnostic: devRequestDiagnostic }
+        : {}),
     }
   }
-  return {
-    message: "If that email is registered, a reset link is on its way.",
-  }
+  return { message: "If that email is registered, a reset link is on its way." }
 }
 
 /** Sets a new password from the recovery link (the session is already verified). */

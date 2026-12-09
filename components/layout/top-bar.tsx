@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react"
 
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { NotificationsMenu } from "@/components/layout/notifications-menu"
-import { STUDENT_NAV, ADMIN_NAV, type NavItem } from "@/components/layout/nav-config"
+import { STUDENT_NAV } from "@/components/layout/nav-config"
 import { logoutAction } from "@/lib/actions/auth"
 import type { AppUser } from "@/lib/dal"
 import type { NotificationRow } from "@/lib/queries/notifications"
@@ -27,23 +27,20 @@ import {
  */
 export function TopBar({
   user,
-  role,
   notifications,
 }: {
   user: AppUser
-  role: "student" | "admin"
   notifications: NotificationRow[]
 }) {
-  const items: NavItem[] = role === "admin" ? ADMIN_NAV : STUDENT_NAV
   const pathname = usePathname()
-  const current = items.find(
+  const current = STUDENT_NAV.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   )
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <MobileNav role={role} user={user} />
+        <MobileNav user={user} />
         <h2 className="truncate text-h2 text-ink-900">
           {current?.label ?? "CampusCare"}
         </h2>
@@ -91,9 +88,7 @@ export function TopBar({
             <DropdownMenuSeparator className="bg-line" />
             <DropdownMenuItem
               render={
-                <Link
-                  href={role === "admin" ? "/admin/settings" : "/settings"}
-                />
+                <Link href="/settings" />
               }
             >
               Settings

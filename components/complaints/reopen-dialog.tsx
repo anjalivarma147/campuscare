@@ -60,7 +60,7 @@ export function ReopenDialog({
         <DialogHeader>
           <DialogTitle>Reopen this complaint</DialogTitle>
           <DialogDescription>
-            Tell the administrator why this case is not resolved yet. Your
+            Explain what still needs attention. Your
             reason becomes part of the permanent case history.
           </DialogDescription>
         </DialogHeader>

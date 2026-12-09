@@ -107,7 +107,6 @@ export async function createComplaintAction(
 
   revalidatePath("/complaints")
   revalidatePath("/dashboard")
-  revalidatePath("/admin")
   // The client shows the copyable ID toast, then routes to the detail page.
   return {
     success: { id: data.id, complaintNo: data.complaint_no },
@@ -140,7 +139,6 @@ export async function reopenComplaintAction(
 
   revalidatePath(`/complaints/${parsed.data.complaintId}`)
   revalidatePath("/complaints")
-  revalidatePath("/admin")
   revalidatePath("/notifications")
   return { success: true }
 }

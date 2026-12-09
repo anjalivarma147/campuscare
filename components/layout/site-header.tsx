@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 const NAV = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#for-admins", label: "For admins" },
 ] as const
 
 /** Design.md Â§26.1 â€” landing header: brand, section links, Sign in, Register. */

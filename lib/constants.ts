@@ -7,10 +7,6 @@
  * no component may hard-code a hex value (Design.md §3, Rules.md §6.2).
  */
 
-/** PRD §7 — exactly two roles, ever. */
-export const USER_ROLES = ["student", "admin"] as const
-export type UserRole = (typeof USER_ROLES)[number]
-
 /** PRD §13 — the six lifecycle statuses, in display order. */
 export const COMPLAINT_STATUSES = [
   "Submitted",
@@ -30,57 +26,6 @@ export const COMPLAINT_PRIORITIES = [
   "Critical",
 ] as const
 export type ComplaintPriority = (typeof COMPLAINT_PRIORITIES)[number]
-
-/** Enforced by complaint_history / notifications CHECK constraints. */
-export const NOTIFICATION_TYPES = [
-  "status_changed",
-  "admin_response",
-  "feedback_request",
-  "reopen",
-  "new_complaint",
-] as const
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
-
-/**
- * PRD §13 transition matrix for administrators. Students have exactly one
- * move of their own: Resolved|Rejected → Reopened (with a reason).
- */
-export const ADMIN_TRANSITIONS: Record<
-  ComplaintStatus,
-  readonly ComplaintStatus[]
-> = {
-  Submitted: ["Under Review", "Rejected"],
-  "Under Review": ["In Progress", "Rejected"],
-  "In Progress": ["Resolved", "Rejected"],
-  Resolved: [],
-  Rejected: [],
-  Reopened: ["Under Review", "Rejected"],
-}
-
-/** Terminal states a student may reopen from (PRD §13). */
-export const STUDENT_REOPEN_FROM = ["Resolved", "Rejected"] as const
-
-export function isTransitionAllowed(
-  from: ComplaintStatus,
-  to: ComplaintStatus,
-  role: UserRole
-): boolean {
-  if (role === "admin") {
-    const allowed: readonly ComplaintStatus[] = ADMIN_TRANSITIONS[from]
-    return allowed.includes(to)
-  }
-  return (
-    to === "Reopened" &&
-    (STUDENT_REOPEN_FROM as readonly ComplaintStatus[]).includes(from)
-  )
-}
-
-/** The transitions an admin may offer in the status control for `from`. */
-export function nextAdminStatuses(
-  from: ComplaintStatus
-): readonly ComplaintStatus[] {
-  return ADMIN_TRANSITIONS[from]
-}
 
 /** Design.md §3.2 — text + tint pairs, reused by badges, timeline, charts. */
 export const STATUS_BADGE_CLASS: Record<ComplaintStatus, string> = {

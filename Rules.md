@@ -16,7 +16,7 @@
 2. 🚫 **Never add a dependency** without stating its purpose and getting approval. Check first if it already exists in `package.json`.
 3. 🚫 **Never introduce** Express, Nest, MongoDB, Firebase, Prisma, tRPC, Redux, or a second backend platform. If a requirement genuinely forces it, **stop, explain why, and wait for approval** (`Architecture.md` §2).
 4. Supabase Edge Functions: **not used in v1.** Propose one only with a written justification.
-5. Use the Supabase CLI for all schema changes (versioned migrations) — never ad-hoc changes in the dashboard (exception: the documented one-time admin promotion SQL).
+5. Use the Supabase CLI for all schema changes (versioned migrations) — never ad-hoc changes in the dashboard.
 
 ## 2. Coding Conventions
 
@@ -47,10 +47,10 @@
 
 ## 5. Next.js App Router Rules
 
-1. Route groups `(auth)`, `(student)`, `(admin)` organize layouts — do not put URLs in folder names.
+1. Route groups `(auth)` and `(student)` organize layouts — do not put URLs in folder names.
 2. Auth checks live in **pages and Server Actions** via `lib/dal.ts`, never only in layouts (layouts don't re-render on navigation).
 3. `proxy.ts` (Next 16 name — 🚫 never `middleware.ts`) does **session refresh + optimistic redirects**; it makes no authorization decisions inside it.
-4. Server Actions: `'use server'` at top, always call `requireUser()/requireAdmin()` first, always re-validate input with Zod, always `revalidatePath()` after a successful write.
+4. Server Actions: `'use server'` at top, always call `requireUser()` first, always re-validate input with Zod, always `revalidatePath()` after a successful write.
 5. Use `loading.tsx` / `error.tsx` / `not-found.tsx` per segment as specified; never render raw error messages to users.
 6. Read the bundled docs (`node_modules/next/dist/docs/`) before using any Next API — this version has breaking changes from older tutorials.
 7. Metadata: real title/description per page via the `metadata` export; no leftover "Create Next App" strings.
@@ -73,9 +73,9 @@
 
 ## 8. Supabase Integration Rules
 
-1. Three clients, three contexts: `lib/supabase/server.ts` (Server Components/Actions), `lib/supabase/client.ts` (browser: auth + realtime only), `lib/supabase/service.ts` (`import 'server-only'`, service-role — **restricted use only**).
-2. 🚫 **Never expose** `SUPABASE_SECRET_KEY` or any secret key in client code, `NEXT_PUBLIC_*` vars, logs or error messages.
-3. 🚫 **Never trust `user_metadata` or client-provided role fields** for authorization — always re-read `profiles.role` server-side with `auth.getUser()`.
+1. Two clients, two contexts: `lib/supabase/server.ts` (Server Components/Actions) and `lib/supabase/client.ts` (browser: auth + realtime only).
+2. 🚫 **Never expose** secret keys in client code, `NEXT_PUBLIC_*` vars, logs or error messages.
+3. 🚫 **Never trust `user_metadata` or client-provided role fields** for authorization.
 4. All reads specify explicit columns (`.select('id, title, status…')`) — no `.select('*')` on `profiles`.
 5. Paginate every list with `range()` + `count: 'exact'` (20/page default).
 6. Errors from Postgres are caught and mapped to friendly messages; raw error text never reaches the UI.
@@ -89,24 +89,24 @@
 4. Use enums for fixed value sets; `not null` everywhere a value is mandatory; `unique` where the PRD says so; CHECK constraints for ranges (rating 1–5).
 5. Every table: `id uuid primary key`, `created_at timestamptz not null default now()`, `updated_at` + trigger where mutated, proper FKs and indexes (`Architecture.md` §6).
 6. Foreign keys choose their `on delete` behavior deliberately (`restrict` for history-preserving relations, `cascade` for owned children) — no implicit defaults.
-7. Business rules that must never be bypassed (complaint ID, status transitions, role protection, history append) live in **triggers**, not only in app code.
+7. Business rules that must never be bypassed (complaint ID, status transitions, profile-field protection, history append) live in **triggers**, not only in app code.
 8. After any migration: run `supabase db advisors` (or MCP equivalent) and fix findings before proceeding.
 
 ## 10. Authentication Rules
 
 1. Authentication is **Supabase Auth only** — 🚫 never fake/hardcoded auth, never a `currentUser` constant, never "login by just entering any email".
 2. Session via `@supabase/ssr` cookies; sensitive checks use `auth.getUser()` (server-verified), never `getSession()` alone.
-3. One login page for both roles; the redirect is decided by `profiles.role` read on the server.
-4. Admin accounts are created only by the documented one-time SQL — 🚫 no code path, form field, query param or metadata key may set `role='admin'`.
+3. Login is student-only and always redirects to `/dashboard`.
+4. Signup always creates a student profile; role metadata is never accepted from the client.
 5. Password rules: min 8, letter + number; password values are never logged, never stored, never returned.
 6. Logout clears the cookie server-side and redirects to `/login`.
 
 ## 11. Authorization Rules
 
-1. Three layers always present: `proxy.ts` (refresh + optimistic) → `requireUser()/requireAdmin()` (authoritative) → RLS (final). Removing any layer requires approval.
+1. Three layers always present: `proxy.ts` (refresh + optimistic) → `requireUser()` (authoritative) → RLS (final). Removing any layer requires approval.
 2. 🚫 **Never trust client-side role information** for any decision (hidden buttons are UX, not security).
 3. Every Server Action begins with an authorization check — no exceptions, including "internal-looking" helpers.
-4. Students: only their own rows. Admins: all rows for read/manage. Both: only their own profile writes (except admin toggling `is_active`).
+4. Students can access only their own rows; profile writes are limited to editable profile fields.
 5. A button is rendered only if the action is permitted — and the action is still checked server-side.
 
 ## 12. RLS Security Rules
@@ -115,7 +115,7 @@
 2. Enable RLS on **every** table before it holds real data; RLS is deny-by-default.
 3. Policy style: `TO authenticated` **plus** an ownership predicate — `TO authenticated` alone is never enough.
 4. `UPDATE` policies always define both `USING` and `WITH CHECK`; every UPDATE also has a matching SELECT policy.
-5. Use `(select auth.uid())` inside policies (performance) and `public.is_admin()` for role checks.
+5. Use `(select auth.uid())` inside policies (performance) with explicit ownership checks.
 6. Append-only tables (`complaint_history`, `feedback`): INSERT policy only — 🚫 no UPDATE/DELETE policy for anyone.
 7. Every RLS change is covered by a test attempt in the Wave 4 security pass (`Tasks.md`).
 
@@ -146,8 +146,8 @@
 
 ## 16. Environment Variable Rules
 
-1. Only these exist: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (`Architecture.md` §17).
-2. 🚫 **Never put `NEXT_PUBLIC_` on a secret.** Read secrets only inside `lib/supabase/service.ts`.
+1. The app uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`Architecture.md` §17).
+2. 🚫 **Never put `NEXT_PUBLIC_` on a secret.** The app does not use a server secret key.
 3. `.env.local` is gitignored; never commit env files; document new variables in `Architecture.md` and `.env.example`.
 4. Fail fast at startup if a required variable is missing (clear server-side error, not a blank page).
 
@@ -179,7 +179,7 @@
 ## 20. Testing Rules
 
 1. **Verify once per wave:** each wave ends with one pass — walk through the wave's features using the app + `lint + build`. Acceptance criteria are checked at that point, then the wave is approved. No repeated re-testing loops; detailed scripted testing happens only in Wave 4.
-2. The **Wave 4 security pass is mandatory and scripted** (run exactly once): cross-student read attempt, student status-change attempt, self-promotion attempt, feedback re-submit, history edit attempt, other-user file access, `/admin` access as student — each must fail.
+2. Verify student data isolation, permitted complaint status changes, profile privilege escalation resistance, feedback re-submit prevention, history immutability, and other-user file access controls.
 3. `npm run lint` and `npm run build` pass before every commit.
 4. No task is marked complete in `Tasks.md` without its acceptance criteria verified.
 5. 🚫 No fake data standing in for implemented functionality — screens are built against real records created by using the app (seeded categories + real test submissions), never against placeholder constants that need deleting later.

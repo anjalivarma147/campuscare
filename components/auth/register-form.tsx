@@ -160,7 +160,7 @@ export function RegisterForm() {
         </Button>
 
         <p className="text-meta text-ink-500">
-          Complaints are visible only to you and college administrators.
+          Your complaints are private to your account.
         </p>
       </form>
 

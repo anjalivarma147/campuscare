@@ -188,7 +188,7 @@ export function ComplaintForm({
         <Textarea
           id="description"
           rows={6}
-          placeholder="Describe what happened, when it started and anything an administrator should know."
+          placeholder="Describe what happened, when it started, and any relevant details."
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={errors.description ? "description-error" : "description-help"}
           {...register("description")}

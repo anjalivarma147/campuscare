@@ -32,7 +32,11 @@ export function ForgotPasswordForm() {
           {state.message}
         </p>
       ) : null}
-
+      {state.devDiagnostic ? (
+        <p role="status" className="text-meta text-ink-500">
+          {state.devDiagnostic}
+        </p>
+      ) : null}
       {!state.message ? (
         <form action={action} className="flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">

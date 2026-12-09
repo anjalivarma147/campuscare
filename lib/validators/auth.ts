@@ -51,6 +51,7 @@ export type AuthState = {
   error?: string
   message?: string
   fieldErrors?: Record<string, string>
+  devDiagnostic?: string
 }
 
 export const INITIAL_AUTH_STATE: AuthState = {}

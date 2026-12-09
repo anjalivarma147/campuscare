@@ -8,23 +8,19 @@ import { cn } from "cn"
 import { logoutAction } from "@/lib/actions/auth"
 import type { AppUser } from "@/lib/dal"
 import { Brand } from "@/components/layout/brand"
-import { STUDENT_NAV, ADMIN_NAV, type NavItem } from "@/components/layout/nav-config"
+import { STUDENT_NAV } from "@/components/layout/nav-config"
 
 /**
  * Design.md §12 — 240 px surface sidebar, 36 px nav items, active item in
- * brand-100 with brand-700 text, user footer with sign out. The admin section
- * label gets a 2 px brand edge to signal the different context.
+ * brand-100 with brand-700 text, user footer with sign out.
  */
 export function SidebarNav({
-  role,
   user,
   className,
 }: {
-  role: "student" | "admin"
   user: AppUser
   className?: string
 }) {
-  const items: NavItem[] = role === "admin" ? ADMIN_NAV : STUDENT_NAV
   const pathname = usePathname()
   const initials = user.fullName
     .split(" ")
@@ -40,16 +36,9 @@ export function SidebarNav({
       </div>
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
-        <p
-          className={cn(
-            "px-2 pb-2 text-meta text-ink-500",
-            role === "admin" && "border-l-2 border-brand-700 pl-2"
-          )}
-        >
-          {role === "admin" ? "Administration" : "Student"}
-        </p>
+        <p className="px-2 pb-2 text-meta text-ink-500">Student</p>
         <ul className="flex flex-col gap-1">
-          {items.map((item) => {
+          {STUDENT_NAV.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`)
             return (

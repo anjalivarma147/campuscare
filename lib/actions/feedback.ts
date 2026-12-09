@@ -55,6 +55,5 @@ export async function submitFeedbackAction(
   }
 
   revalidatePath(`/complaints/${parsed.data.complaintId}`)
-  revalidatePath("/admin")
   return { success: true }
 }

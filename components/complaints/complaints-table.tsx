@@ -13,19 +13,15 @@ type ComplaintRow = Database["public"]["Tables"]["complaints"]["Row"]
 export function ComplaintsTable({
   rows,
   categoryNames,
-  studentNames,
   basePath = "/complaints",
   emptyTitle = "No complaints match these filters",
   emptyDescription = "Try a different search or clear the filters.",
-  showStudent = false,
 }: {
   rows: ComplaintRow[]
   categoryNames: Record<string, string>
-  studentNames?: Record<string, string>
   basePath?: string
   emptyTitle?: string
   emptyDescription?: string
-  showStudent?: boolean
 }) {
   if (rows.length === 0) {
     return <EmptyState icon={InboxIcon} title={emptyTitle} description={emptyDescription} />
@@ -40,7 +36,6 @@ export function ComplaintsTable({
             <TableRow>
               <TableHead>ID</TableHead>
               <TableHead>Title</TableHead>
-              {showStudent ? <TableHead>Student</TableHead> : null}
               <TableHead>Category</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Status</TableHead>
@@ -66,11 +61,6 @@ export function ComplaintsTable({
                     {row.title}
                   </Link>
                 </TableCell>
-                {showStudent ? (
-                  <TableCell className="text-ink-700">
-                    {studentNames?.[row.student_id] ?? "Student"}
-                  </TableCell>
-                ) : null}
                 <TableCell className="text-ink-700">
                   {categoryNames[row.category_id] ?? "—"}
                 </TableCell>
@@ -100,8 +90,7 @@ export function ComplaintsTable({
               <div className="mt-3 grid grid-cols-2 gap-2 text-meta text-ink-500">
                 <span>{categoryNames[row.category_id] ?? "—"}</span>
                 <span className="flex justify-end"><PriorityBadge priority={row.priority} /></span>
-                {showStudent ? <span>{studentNames?.[row.student_id] ?? "Student"}</span> : null}
-                <time dateTime={row.created_at} className={cn(!showStudent && "justify-self-end")}>
+                <time dateTime={row.created_at} className="justify-self-end">
                   {formatDate(row.created_at)}
                 </time>
               </div>

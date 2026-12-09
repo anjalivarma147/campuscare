@@ -8,7 +8,6 @@ import {
   type ComplaintStatus,
 } from "@/lib/constants"
 import { createClient } from "@/lib/supabase/server"
-import { createServiceClient } from "@/lib/supabase/service"
 import type { Database } from "@/types/database"
 
 type ComplaintRow = Database["public"]["Tables"]["complaints"]["Row"]
@@ -17,17 +16,12 @@ type HistoryRow = Database["public"]["Tables"]["complaint_history"]["Row"]
 type FeedbackRow = Database["public"]["Tables"]["feedback"]["Row"]
 
 const UUID = /^[0-9a-f-]{36}$/i
-const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export type ComplaintFilters = {
   search?: string
   status?: string
   categoryId?: string
   priority?: string
-  studentId?: string
-  studentIds?: string[]
-  dateFrom?: string
-  dateTo?: string
   page?: number
 }
 
@@ -41,10 +35,6 @@ export function normalizeFilters(filters: ComplaintFilters) {
     status: status as ComplaintStatus | undefined,
     priority: priority as ComplaintPriority | undefined,
     categoryId: filters.categoryId && UUID.test(filters.categoryId) ? filters.categoryId : undefined,
-    studentId: filters.studentId && UUID.test(filters.studentId) ? filters.studentId : undefined,
-    studentIds: (filters.studentIds ?? []).filter((id) => UUID.test(id)).slice(0, 200),
-    dateFrom: filters.dateFrom && DATE.test(filters.dateFrom) ? filters.dateFrom : undefined,
-    dateTo: filters.dateTo && DATE.test(filters.dateTo) ? filters.dateTo : undefined,
     page,
     search,
   }
@@ -54,11 +44,7 @@ export function normalizeFilters(filters: ComplaintFilters) {
 export function buildSearchFilter(normalized: ReturnType<typeof normalizeFilters>) {
   const term = normalized.search?.replace(/[,()%\\]/g, " ").trim()
   if (!term) return undefined
-  const parts = [`title.ilike.%${term}%`, `complaint_no.ilike.%${term}%`]
-  if (normalized.studentIds.length > 0) {
-    parts.push(`student_id.in.(${normalized.studentIds.join(",")})`)
-  }
-  return parts.join(",")
+  return `title.ilike.%${term}%,complaint_no.ilike.%${term}%`
 }
 
 
@@ -78,7 +64,7 @@ export async function getComplaintsPage({
   studentId,
   filters,
 }: {
-  studentId?: string
+  studentId: string
   filters: ComplaintFilters
 }) {
   const supabase = await createClient()
@@ -86,13 +72,10 @@ export async function getComplaintsPage({
 
   let query = supabase.from("complaints").select("*", { count: "exact" })
 
-  if (studentId) query = query.eq("student_id", studentId)
-  if (normalized.studentId) query = query.eq("student_id", normalized.studentId)
+  query = query.eq("student_id", studentId)
   if (normalized.status) query = query.eq("status", normalized.status)
   if (normalized.priority) query = query.eq("priority", normalized.priority)
   if (normalized.categoryId) query = query.eq("category_id", normalized.categoryId)
-  if (normalized.dateFrom) query = query.gte("created_at", `${normalized.dateFrom}T00:00:00Z`)
-  if (normalized.dateTo) query = query.lte("created_at", `${normalized.dateTo}T23:59:59Z`)
   const search = buildSearchFilter(normalized)
   if (search) query = query.or(search)
 
@@ -118,10 +101,10 @@ export type ComplaintDetail = {
 }
 
 /**
- * RLS restricts the complaint, responses, history and feedback to the owner
- * (or an admin), so an unknown UUID and someone else's UUID both return null.
- * Actor names are looked up with the service client because student RLS
- * deliberately cannot see admin profiles.
+ * RLS restricts the complaint, responses, history and feedback to the owner,
+ * so an unknown UUID and someone else's UUID both return null. Historical
+ * staff entries use a generic label because the student session cannot read
+ * another profile.
  */
 export async function getComplaintDetail(
   id: string
@@ -151,33 +134,15 @@ export async function getComplaintDetail(
       supabase.from("feedback").select("*").eq("complaint_id", id).maybeSingle(),
     ])
 
-  const actorIds = Array.from(
-    new Set([
-      ...(responses ?? []).map((row) => row.author_id),
-      ...(history ?? []).map((row) => row.changed_by),
-    ])
-  )
-  const names = new Map<string, string>()
-  if (actorIds.length > 0) {
-    const service = createServiceClient()
-    const { data: profiles } = await service
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", actorIds)
-    for (const profile of profiles ?? []) {
-      names.set(profile.id, profile.full_name)
-    }
-  }
-
   return {
     complaint,
     responses: (responses ?? []).map((row) => ({
       ...row,
-      authorName: names.get(row.author_id) ?? "Administrator",
+      authorName: "CampusCare",
     })),
     history: (history ?? []).map((row) => ({
       ...row,
-      actorName: names.get(row.changed_by) ?? "CampusCare",
+      actorName: row.changed_by === complaint.student_id ? "You" : "CampusCare",
     })),
     feedback,
   }

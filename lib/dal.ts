@@ -2,14 +2,12 @@ import "server-only"
 
 import { redirect } from "next/navigation"
 
-import type { UserRole } from "@/lib/constants"
 import { createClient } from "@/lib/supabase/server"
 
 /**
  * Data Access Layer (Architecture.md §19). Every protected page and action
- * goes through here: the role comes from `profiles` in the database, never
- * from a client claim or a cookie. `auth.getUser()` verifies the session with
- * Supabase on every call.
+ * goes through here. `auth.getUser()` verifies the session with Supabase on
+ * every call.
  */
 export type AppUser = {
   id: string
@@ -18,7 +16,6 @@ export type AppUser = {
   department: string | null
   rollNo: string | null
   avatarPath: string | null
-  role: UserRole
   isActive: boolean
 }
 
@@ -34,7 +31,7 @@ export async function getUser(): Promise<AppUser | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, department, roll_no, avatar_path, role, is_active")
+    .select("full_name, department, roll_no, avatar_path, is_active")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -48,7 +45,6 @@ export async function getUser(): Promise<AppUser | null> {
     department: profile.department,
     rollNo: profile.roll_no,
     avatarPath: profile.avatar_path,
-    role: profile.role,
     isActive: profile.is_active,
   }
 }
@@ -68,30 +64,5 @@ export async function getAvatarUrl(path: string | null): Promise<string | null> 
 export async function requireUser(): Promise<AppUser> {
   const user = await getUser()
   if (!user) redirect("/login")
-  return user
-}
-
-/** Students who visit /admin are sent back to their own dashboard. */
-export async function requireAdmin(): Promise<AppUser> {
-  const user = await requireUser()
-  if (user.role !== "admin") redirect("/dashboard")
-  return user
-}
-
-export class ForbiddenError extends Error {
-  constructor(message = "Forbidden") {
-    super(message)
-    this.name = "ForbiddenError"
-  }
-}
-
-/**
- * For Server Actions: throws instead of redirecting so the caller can return
- * a friendly error toast while the UI state stays where the user left it.
- */
-export async function assertAdmin(): Promise<AppUser> {
-  const user = await getUser()
-  if (!user) throw new ForbiddenError("Not authenticated")
-  if (user.role !== "admin") throw new ForbiddenError("Forbidden")
   return user
 }

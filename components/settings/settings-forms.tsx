@@ -47,7 +47,7 @@ export function SettingsForms({
       <section className="rounded-md border border-line bg-surface p-5 shadow-xs">
         <h2 className="text-h3 text-ink-900">Profile</h2>
         <p className="mt-1 text-body text-ink-500">
-          Signed in as {email}. Roles are managed by administrators only.
+          Signed in as {email}.
         </p>
         <form action={profileAction} className="mt-4 flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">

@@ -18,8 +18,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 /**
- * Design.md Â§26.1 â€” login: email + password, one primary action, no role
- * selector (both roles use this page). Client Zod validation runs on blur;
+ * Design.md Â§26.1 â€” student login: email + password and one primary action.
+ * Client Zod validation runs on blur;
  * the Server Action re-parses the same schema and performs the real login.
  */
 export function LoginForm() {
@@ -114,7 +114,6 @@ export function LoginForm() {
           {isPending ? "Signing inâ€¦" : "Sign in"}
         </Button>
 
-        <p className="text-meta text-ink-500">Admins use this same page.</p>
       </form>
 
       <div className="flex items-center gap-3 text-meta text-ink-500">

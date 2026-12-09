@@ -27,7 +27,7 @@
   <rect x="460" y="262" width="320" height="40" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
   <text x="474" y="287" font-size="13" fill="#0F172A">Server Actions — Zod → query → revalidate</text>
   <rect x="460" y="312" width="320" height="40" rx="6" fill="#DBEAFE" stroke="#2563EB"/>
-  <text x="474" y="337" font-size="13" font-weight="600" fill="#1E3A8A">lib/dal.ts — requireUser / requireAdmin</text>
+  <text x="474" y="337" font-size="13" font-weight="600" fill="#1E3A8A">lib/dal.ts — requireUser</text>
   <rect x="460" y="362" width="155" height="34" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
   <text x="472" y="384" font-size="12" fill="#0F172A">server.ts (cookie)</text>
   <rect x="625" y="362" width="155" height="34" rx="6" fill="#FEE2E2" stroke="#DC2626"/>
@@ -69,9 +69,9 @@
   <g font-size="13" fill="#0F172A">
     <text x="60" y="516">1. Browser sends request with httpOnly session cookie (@supabase/ssr).</text>
     <text x="60" y="544">2. proxy.ts refreshes an expired session and does optimistic redirects — never authorization.</text>
-    <text x="60" y="572">3. Page / Server Action calls lib/dal.ts: requireUser() or requireAdmin() — server-verified auth.getUser() + profiles.role.</text>
+    <text x="60" y="572">3. Page / Server Action calls lib/dal.ts: requireUser() — server-verified auth.getUser() and active profile.</text>
     <text x="60" y="600">4. Input is re-parsed with the shared Zod schema — the server never trusts the client.</text>
-    <text x="60" y="628">5. Query runs through supabase-js with the user session — RLS filters every row. A restricted set of admin ops uses the server-only service client.</text>
+    <text x="60" y="628">5. Query runs through supabase-js with the user session — RLS limits records to the signed-in student's own data.</text>
     <text x="60" y="656">6. After a successful write, revalidatePath() refreshes lists; notifications propagate via Realtime to the bell.</text>
     <text x="60" y="684">7. Attachments are read only through 15-minute signed URLs from the private storage bucket.</text>
     <text x="60" y="712" fill="#DC2626">Attack path: a stolen student session calling the Supabase REST API directly still receives only that student's rows (RLS, check S1).</text>

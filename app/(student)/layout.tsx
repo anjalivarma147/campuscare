@@ -11,7 +11,7 @@ async function StudentShell({ children }: { children: ReactNode }) {
   await connection()
   const user = await requireUser()
   return (
-    <AppShell user={user} role="student">
+    <AppShell user={user}>
       {children}
     </AppShell>
   )

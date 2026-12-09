@@ -5,7 +5,6 @@ import { Brand } from "@/components/layout/brand"
 const LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#for-admins", label: "For admins" },
   { href: "/login", label: "Sign in" },
   { href: "/register", label: "Register" },
 ] as const
@@ -37,7 +36,7 @@ export function SiteFooter() {
         </div>
         <p className="border-t border-surface/15 pt-6 text-meta text-surface-alt/60">
           © 2026 CampusCare · Complaints are visible only to the student who
-          filed them and college administrators.
+          filed them.
         </p>
       </div>
     </footer>
