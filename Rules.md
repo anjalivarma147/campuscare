@@ -47,10 +47,10 @@
 
 ## 5. Next.js App Router Rules
 
-1. Route groups `(auth)` and `(student)` organize layouts — do not put URLs in folder names.
+1. Route groups `(auth)`, `(student)` and `(admin)` organize layouts — do not put URLs in folder names.
 2. Auth checks live in **pages and Server Actions** via `lib/dal.ts`, never only in layouts (layouts don't re-render on navigation).
 3. `proxy.ts` (Next 16 name — 🚫 never `middleware.ts`) does **session refresh + optimistic redirects**; it makes no authorization decisions inside it.
-4. Server Actions: `'use server'` at top, always call `requireUser()` first, always re-validate input with Zod, always `revalidatePath()` after a successful write.
+4. Server Actions: `'use server'` at top, always call `requireUser()` (or `requireAdmin()` for admin actions) first, always re-validate input with Zod, always `revalidatePath()` after a successful write.
 5. Use `loading.tsx` / `error.tsx` / `not-found.tsx` per segment as specified; never render raw error messages to users.
 6. Read the bundled docs (`node_modules/next/dist/docs/`) before using any Next API — this version has breaking changes from older tutorials.
 7. Metadata: real title/description per page via the `metadata` export; no leftover "Create Next App" strings.
@@ -96,17 +96,17 @@
 
 1. Authentication is **Supabase Auth only** — 🚫 never fake/hardcoded auth, never a `currentUser` constant, never "login by just entering any email".
 2. Session via `@supabase/ssr` cookies; sensitive checks use `auth.getUser()` (server-verified), never `getSession()` alone.
-3. Login is student-only and always redirects to `/dashboard`.
+3. One login page for both roles: the server reads `profiles.role` and redirects admins to `/admin`, students to `/dashboard`. No role selector and no client-provided role.
 4. Signup always creates a student profile; role metadata is never accepted from the client.
 5. Password rules: min 8, letter + number; password values are never logged, never stored, never returned.
 6. Logout clears the cookie server-side and redirects to `/login`.
 
 ## 11. Authorization Rules
 
-1. Three layers always present: `proxy.ts` (refresh + optimistic) → `requireUser()` (authoritative) → RLS (final). Removing any layer requires approval.
+1. Three layers always present: `proxy.ts` (refresh + optimistic) → `requireUser()` / `requireAdmin()` (authoritative) → RLS (final). Removing any layer requires approval.
 2. 🚫 **Never trust client-side role information** for any decision (hidden buttons are UX, not security).
 3. Every Server Action begins with an authorization check — no exceptions, including "internal-looking" helpers.
-4. Students can access only their own rows; profile writes are limited to editable profile fields.
+4. Students can access only their own rows; profile writes are limited to editable profile fields. Admins may read every complaint and change status/respond only through the PRD §13 rules; no role can change `profiles.role` through the app.
 5. A button is rendered only if the action is permitted — and the action is still checked server-side.
 
 ## 12. RLS Security Rules

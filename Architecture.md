@@ -503,7 +503,9 @@ $$;
 4. Use `(select auth.uid())` (wrapped) for performance inside policies.
 5. Never `SECURITY DEFINER` as a workaround for a permission error; keep any definer function out of `public` and verify with `supabase db advisors`.
 
-**Verification (Wave 4):** scripted tests attempt cross-student SELECT, student status UPDATE, self-promotion, feedback re-submit, history UPDATE — all must fail.
+**Effective policy set:** `00004_rls.sql` establishes the matrix above; `00013_student_only.sql` temporarily removed the admin rows; `00014_admin_access.sql` restores them additively while keeping every student policy. Any change here must be verified against the current migration chain, not against `00004` alone.
+
+**Verification (Wave 4):** scripted tests attempt cross-student SELECT, student status UPDATE, self-promotion, feedback re-submit, history UPDATE — all must fail. The admin side reuses the same checks; a student must still fail every one.
 
 ---
 
@@ -575,7 +577,7 @@ campuscare/
 ├── proxy.ts                      # Next 16 route guard (was middleware.ts)
 ├── supabase/
 │   ├── config.jsonc              # Supabase CLI config
-│   └── migrations/               # 00001_extensions … 00010_profile_details (versioned SQL)
+│   └── migrations/               # 00001_extensions … 00014_admin_access (versioned SQL)
 ├── app/
 │   ├── layout.tsx                # root layout: fonts, providers, Toaster
 │   ├── page.tsx                  # landing page

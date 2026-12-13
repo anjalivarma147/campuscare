@@ -28,9 +28,12 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 export function NotificationsMenu({
   userId,
   notifications,
+  basePath = "/complaints",
 }: {
   userId: string
   notifications: NotificationRow[]
+  /** Admin notifications link into /admin/complaints, students into /complaints. */
+  basePath?: string
 }) {
   const router = useRouter()
   const mounted = useMounted()
@@ -140,7 +143,7 @@ export function NotificationsMenu({
                   }}
                   render={
                     item.complaint_id ? (
-                      <Link href={`/complaints/${item.complaint_id}`} />
+                      <Link href={`${basePath}/${item.complaint_id}`} />
                     ) : undefined
                   }
                 >

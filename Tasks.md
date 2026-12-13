@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Version** | 2.0 (compressed from 8 phases → 5 waves) |
-| **Status** | Waves 1–5 complete and verified (`lint + build` green; live smoke 31/31; screenshots and diagrams captured) |
+| **Status** | Waves 1–5 complete and verified (`lint + build` green; live smoke 31/31; screenshots and diagrams captured). Wave 6 (admin side restored) complete and verified locally (`lint + build` green; 13/13 end-to-end checks). |
 | **Companions** | [`PRD.md`](./PRD.md) · [`Architecture.md`](./Architecture.md) · [`Design.md`](./Design.md) · [`Rules.md`](./Rules.md) |
 
 **How to use this file (compressed workflow)**
@@ -422,6 +422,48 @@ All Wave 5 tasks are complete and verified. Netlify auto-deploys from GitHub in 
 **Owner-only operational note (not a project task):** the **Forgot password?** email cannot be delivered until SMTP is configured in the Supabase dashboard (host/port/user/app password/sender). The code and recovery flow are complete; only the mail provider is missing.
 
 **Owner-only operational note (not a project task):** since 7 Dec 2026 13:16 UTC, Netlify **skips new deploys** with *"Skipped due to account credit usage exceeded"* (free plan; usage period resets 5 Jan 2027). The live site keeps serving the last successful build (`831e193`, the one the 31/31 smoke run verified), so production is unaffected — but commits pushed after it (including the reopen/feedback success-toast fix in `2e6b516`) will not go live until the account's build credits reset or the plan is upgraded. Check **Netlify → Billing** to confirm; a manual deploy retry returns the same error.
+
+---
+
+# Wave 6 — Admin side restored (owner request, 13 Dec 2026)
+
+> **Goal:** bring back exactly four capabilities — admin login, receiving/reviewing complaints, status changes that notify the student, and the student's feedback visible to the admin.
+> **Approach:** additive. Migration `00013_student_only.sql` is kept in history; `00014_admin_access.sql` restores admin policies/triggers without deleting data. Student isolation stays in force.
+> **Exit criteria:** migration applied, `lint + build` green, and an end-to-end run proves student → admin status change → student notification → student feedback → admin sees feedback.
+
+### 6.1 Admin data layer (migration `00014_admin_access.sql`)
+- [x] **Task complete** — verified by direct inspection of the dev database on 13 Dec 2026
+- **Description:** Additive forward-only migration for databases that actually applied `00013_student_only.sql`: restores `private.is_admin()`, admin RLS policies, the full PRD §13 transition matrix and all notification triggers. **Finding:** the dev project (`wueleqmlekhxdlzilsnc`) was still in the pre-`00013` two-role state — admin policies, `is_admin()`, all triggers and two active admin accounts were already present — so applying `00014` there would create duplicate policies. The migration is retained for fresh/`00013` databases; the dev project's migration history was reconciled to `00001`–`00014` (metadata only, no schema/data change) so `supabase db push --dry-run` now reports "Remote database is up to date."
+- **Depends on:** Wave 5
+- **AC:** ☑ Dev DB verified: admin policies + `is_admin()` + all notification triggers present ☑ Two active admin accounts present (no promotion SQL needed locally) ☑ Migration history reconciled; dry-run up to date ☑ `supabase db advisors --remote` → only the known Auth leaked-password warning (0 DB findings) ☑ Student cross-student policies remain (unchanged from `00004`)
+
+### 6.2 Auth, DAL and route guards
+- [x] **Task complete** — `lint + build` green; 18 routes generated
+- **Description:** `role` on `AppUser`, `requireAdmin()`, role-based login redirect, `/admin` added to `proxy.ts` protected prefixes (session presence only), `ADMIN_NAV` and role-aware shared shell.
+- **Depends on:** 6.1
+- **AC:** ☑ Admin login lands on `/admin`, student on `/dashboard` ☑ Student visiting `/admin` redirected by `requireAdmin()` ☑ No role selector in the UI ☑ `lint + build` pass
+
+### 6.3 Admin pages, actions and notification flow
+- [x] **Task complete** — `lint + build` green; `/admin`, `/admin/complaints`, `/admin/complaints/[id]`, `/admin/notifications` present in the build
+- **Description:** Admin queries/actions, complaints table with student column, case-file detail with status control, response composer, feedback panel, notifications page; shared `StatusTimeline` and badges.
+- **Depends on:** 6.2
+- **AC:** ☑ Admin sees all complaints ☑ Status control offers only allowed transitions ☑ Student feedback rendered on the case file ☑ Admin notifications link into admin case files ☑ `lint + build` pass
+
+### 6.4 Documentation consistency
+- [x] **Task complete** — docs re-read and updated in the same change as the code
+- **Description:** `AGENTS.md`, `Rules.md`, `README.md`, `Architecture.md`, `Tasks.md` updated from student-only back to two roles; admin promotion procedure documented.
+- **Depends on:** 6.3
+- **AC:** ☑ No student-only statements remain ☑ Admin promotion documented without credentials in code ☑ Migration chain documented
+
+### 6.5 End-to-end verification
+- [x] **Task complete** — 13/13 checks passed locally on 13 Dec 2026
+- **Description:** Ran against the live dev Supabase project with real accounts created through Supabase Auth and real SSR session cookies: anonymous `/admin` → login; student `/admin` → dashboard (Next 16 streams the redirect from the Suspense boundary as a meta-refresh, HTTP 200, not a 307); admin dashboard/list/case file render; a real complaint was submitted by a student, moved Submitted → Under Review → In Progress → Resolved by an admin through `set_complaint_status`; `status_changed` and `feedback_request` notifications were created for the student; one-time feedback was submitted and appeared on the admin case file; a second feedback insert was rejected. E2E test accounts and two test complaints remain in the dev project as verification evidence.
+- **Depends on:** 6.1–6.4
+- **AC:** ☑ Both roles work end to end ☑ Notifications created by the trigger without reload ☑ Feedback visible to admin and immutable ☑ Student cannot see admin content ☑ `lint + build` pass
+
+## Wave 6 — completion status
+
+All Wave 6 tasks are complete and verified on the dev project. The admin account for local use was registered and promoted on the dev Supabase project; no credentials are stored in the repository. Production was not touched.
 
 ---
 

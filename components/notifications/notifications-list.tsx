@@ -11,7 +11,13 @@ import { useMounted } from "@/components/layout/use-mounted"
 import { Button } from "@/components/ui/button"
 import { cn } from "cn"
 
-export function NotificationsList({ items }: { items: NotificationRow[] }) {
+export function NotificationsList({
+  items,
+  basePath = "/complaints",
+}: {
+  items: NotificationRow[]
+  basePath?: string
+}) {
   const router = useRouter()
   const mounted = useMounted()
   const unread = items.filter((item) => !item.is_read).length
@@ -51,7 +57,7 @@ export function NotificationsList({ items }: { items: NotificationRow[] }) {
                 </time>
                 {item.complaint_id ? (
                   <Link
-                    href={`/complaints/${item.complaint_id}`}
+                    href={`${basePath}/${item.complaint_id}`}
                     className="mt-1 inline-block rounded-sm text-meta text-brand-700 hover:underline"
                   >
                     View complaint

@@ -50,7 +50,7 @@ export async function loginAction(
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_active")
+    .select("is_active, role")
     .eq("id", data.user.id)
     .maybeSingle()
 
@@ -61,7 +61,9 @@ export async function loginAction(
     }
   }
 
-  redirect("/dashboard")
+  // One login page for both roles; the database decides the destination.
+  // The client never supplies or sees a role selector.
+  redirect(profile.role === "admin" ? "/admin" : "/dashboard")
 }
 
 export async function registerAction(

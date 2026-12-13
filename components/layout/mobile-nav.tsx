@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Menu } from "lucide-react"
 
 import { SidebarNav } from "@/components/layout/sidebar-nav"
+import type { AppVariant } from "@/components/layout/nav-config"
 import type { AppUser } from "@/lib/dal"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,8 +20,10 @@ import {
  */
 export function MobileNav({
   user,
+  variant = "student",
 }: {
   user: AppUser
+  variant?: AppVariant
 }) {
   const [open, setOpen] = useState(false)
 
@@ -45,7 +48,7 @@ export function MobileNav({
           if ((event.target as HTMLElement).closest("a")) setOpen(false)
         }}
       >
-        <SidebarNav user={user} />
+        <SidebarNav user={user} variant={variant} />
       </DialogContent>
     </Dialog>
   )

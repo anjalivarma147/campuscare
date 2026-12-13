@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react"
 
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { NotificationsMenu } from "@/components/layout/notifications-menu"
-import { STUDENT_NAV } from "@/components/layout/nav-config"
+import { navFor, type AppVariant } from "@/components/layout/nav-config"
 import { logoutAction } from "@/lib/actions/auth"
 import type { AppUser } from "@/lib/dal"
 import type { NotificationRow } from "@/lib/queries/notifications"
@@ -28,26 +28,33 @@ import {
 export function TopBar({
   user,
   notifications,
+  variant = "student",
 }: {
   user: AppUser
   notifications: NotificationRow[]
+  variant?: AppVariant
 }) {
   const pathname = usePathname()
-  const current = STUDENT_NAV.find(
+  const current = navFor(variant).find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   )
+  const detailBase = variant === "admin" ? "/admin/complaints" : "/complaints"
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <MobileNav user={user} />
+        <MobileNav user={user} variant={variant} />
         <h2 className="truncate text-h2 text-ink-900">
           {current?.label ?? "CampusCare"}
         </h2>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <NotificationsMenu userId={user.id} notifications={notifications} />
+        <NotificationsMenu
+          userId={user.id}
+          notifications={notifications}
+          basePath={detailBase}
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -27,6 +27,26 @@ export const COMPLAINT_PRIORITIES = [
 ] as const
 export type ComplaintPriority = (typeof COMPLAINT_PRIORITIES)[number]
 
+/**
+ * PRD §13 — the moves an administrator may offer in the UI. The student's
+ * Resolved/Rejected → Reopened move is deliberately absent: it belongs to the
+ * complaint owner only. The database trigger re-checks every transition, so
+ * this map only controls which options are rendered — it is not a security
+ * boundary.
+ */
+export const ADMIN_TRANSITIONS: Record<ComplaintStatus, readonly ComplaintStatus[]> = {
+  Submitted: ["Under Review", "Rejected"],
+  "Under Review": ["In Progress", "Rejected"],
+  "In Progress": ["Resolved", "Rejected"],
+  Reopened: ["Under Review", "Rejected"],
+  Resolved: [],
+  Rejected: [],
+}
+
+export function nextAdminStatuses(status: ComplaintStatus): readonly ComplaintStatus[] {
+  return ADMIN_TRANSITIONS[status]
+}
+
 /** Design.md §3.2 — text + tint pairs, reused by badges, timeline, charts. */
 export const STATUS_BADGE_CLASS: Record<ComplaintStatus, string> = {
   Submitted: "bg-status-submitted-bg text-status-submitted-text",

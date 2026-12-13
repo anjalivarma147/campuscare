@@ -12,18 +12,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## CampusCare — required reading before any project work
 
-This repository is **CampusCare**, a student-only complaint management system. Before writing, changing or reviewing any code, read these five documents **in order** and follow them:
+This repository is **CampusCare**, a two-role (Student + Admin) complaint management system. Before writing, changing or reviewing any code, read these five documents **in order** and follow them:
 
 1. `PRD.md` — requirements, features, statuses, acceptance criteria
 2. `Architecture.md` — system design, database schema, RLS policies, security model, folder structure, ADRs
 3. `Design.md` — **primary visual reference**: tokens, typography, components, page layouts
 4. `Rules.md` — mandatory development rules (security, coding, AI-assisted workflow)
-5. `Tasks.md` — 5-wave roadmap; work only on the current wave's tasks
+5. `Tasks.md` — 5-wave roadmap plus the Wave 6 admin restoration; work only on open tasks
 
 Key constraints (details in the docs above):
 
-- **Student-only app:** no privileged app role, role-selection UI, or role-specific routes.
-- Historical database role values are retained for existing records; migration `00013_student_only.sql` removes their elevated access.
+- **Two roles only (Student, Admin):** the login form has no role selector; the server reads `profiles.role` and redirects accordingly. Admins are promoted by one-time SQL, never through the app.
+- Migration `00013_student_only.sql` removed admin access historically; `00014_admin_access.sql` restores it additively. Student row-level isolation remains in force.
 - **Supabase is the only backend.** No Express/MongoDB/Firebase/Prisma/Edge Functions without explicit approval.
 - **Never** expose `SUPABASE_SECRET_KEY`, bypass RLS, trust client-side role info, hardcode credentials, or ship fake/non-functional UI.
 - Work in **small phases**, explain each file's purpose, provide testing instructions, and **ask for approval** before major architectural changes.

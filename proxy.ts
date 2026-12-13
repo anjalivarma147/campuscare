@@ -23,6 +23,7 @@ const PROTECTED = [
   "/complaints",
   "/notifications",
   "/settings",
+  "/admin",
 ] as const
 
 const isAuthCookie = (name: string) =>

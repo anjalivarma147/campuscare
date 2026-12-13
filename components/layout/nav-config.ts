@@ -15,6 +15,9 @@ export type NavItem = {
   icon: LucideIcon
 }
 
+/** Which shell a signed-in user is viewing; never used for authorization. */
+export type AppVariant = "student" | "admin"
+
 /** Student navigation links available in the authenticated app shell. */
 export const STUDENT_NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -23,3 +26,15 @@ export const STUDENT_NAV: NavItem[] = [
   { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ]
+
+/** Admin navigation — the same design system, one step denser. */
+export const ADMIN_NAV: NavItem[] = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "Complaints", href: "/admin/complaints", icon: FolderOpen },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell },
+  { label: "Settings", href: "/settings", icon: Settings },
+]
+
+export function navFor(variant: AppVariant): NavItem[] {
+  return variant === "admin" ? ADMIN_NAV : STUDENT_NAV
+}

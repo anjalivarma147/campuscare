@@ -13,6 +13,8 @@ export type AppUser = {
   id: string
   email: string
   fullName: string
+  /** Authoritative role read from profiles — never from JWT metadata or the client. */
+  role: "student" | "admin"
   department: string | null
   rollNo: string | null
   avatarPath: string | null
@@ -31,7 +33,7 @@ export async function getUser(): Promise<AppUser | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, department, roll_no, avatar_path, is_active")
+    .select("role, full_name, department, roll_no, avatar_path, is_active")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -42,6 +44,7 @@ export async function getUser(): Promise<AppUser | null> {
     id: user.id,
     email: user.email ?? "",
     fullName: profile.full_name,
+    role: profile.role,
     department: profile.department,
     rollNo: profile.roll_no,
     avatarPath: profile.avatar_path,
@@ -64,5 +67,17 @@ export async function getAvatarUrl(path: string | null): Promise<string | null> 
 export async function requireUser(): Promise<AppUser> {
   const user = await getUser()
   if (!user) redirect("/login")
+  return user
+}
+
+/**
+ * Admin pages and actions call this first. The role comes from the verified
+ * profile row (not the client); a student is sent back to their dashboard.
+ * RLS remains the final authority on the data itself.
+ */
+export async function requireAdmin(): Promise<AppUser> {
+  const user = await getUser()
+  if (!user) redirect("/login")
+  if (user.role !== "admin") redirect("/dashboard")
   return user
 }
