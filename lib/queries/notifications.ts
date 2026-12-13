@@ -17,15 +17,3 @@ export async function getNotifications(userId: string, limit = 20) {
   if (error) throw new Error("Could not load notifications")
   return data as NotificationRow[]
 }
-
-export async function getUnreadCount(userId: string) {
-  const supabase = await createClient()
-  const { count, error } = await supabase
-    .from("notifications")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("is_read", false)
-
-  if (error) throw new Error("Could not count notifications")
-  return count ?? 0
-}

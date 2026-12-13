@@ -100,8 +100,4 @@ export const passwordChangeSchema = z
     message: "Passwords do not match.",
   })
 
-export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
-export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
-export type ProfileValues = z.infer<typeof profileSchema>
-export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>
 export type SettingsState = { error?: string; message?: string }

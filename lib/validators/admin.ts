@@ -22,9 +22,6 @@ export const responseSchema = z.object({
     .max(5000, "Keep the response under 5000 characters."),
 })
 
-export type StatusUpdateValues = z.infer<typeof statusUpdateSchema>
-export type ResponseValues = z.infer<typeof responseSchema>
-
 export type AdminActionState = {
   error?: string
   fieldErrors?: Record<string, string>
