@@ -238,22 +238,17 @@ Failure → files already uploaded are cleaned up → typed error shown in form
 ## 13. Complaint Status Lifecycle
 
 ```
-                    ┌──────────────────────────────────────────────┐
-                    │                                              │
-[Student] ──insert──► Submitted ──► Under Review ──► In Progress    │
-                        │  │            │                │         │
-                        │  └─────┬──────┴────────┬───────┘         │
-                        │        ▼               ▼                 │
-                        │     Rejected        Resolved ────────────┤
-                        │        │               │                 │
-                        │        └───────┬───────┘                 │
-                        │                ▼                         │
-                        │   [Student] Reopen (reason required)     │
-                        │                │                         │
-                        │            Reopened ─────────────────────┘
-                        │                │  (admin: → Under Review)
-                        └────────────────┘
+[Student] ──insert──► Submitted
+
+[Admin] ──any status──► any status (including Reopened)
+                        Submitted ⇄ Under Review ⇄ In Progress
+                        Resolved · Rejected · Reopened  — no ladder required
+
+[Student/owner] ──Resolved or Rejected, with reason (10–500 chars)──► Reopened
 ```
+
+**Band (terminal) states:** Resolved, Rejected. Every move appends a
+`complaint_history` row; the database trigger enforces the role rules above.
 
 | From | To | Allowed actor |
 |---|---|---|
@@ -342,7 +337,7 @@ Priority is set by the student at submission. **Admins may escalate priority in 
 |---|---|---|---|
 | Student — My complaints | Title, complaint ID (case-insensitive) | Status, Category, Priority | Created date (new/old), Priority |
 | Admin — All complaints | Complaint ID, title, student name | Status, Category, Priority, Student, Date range | Created date, Updated date, Priority |
-| Admin — Students | Name, email, roll number | Active status | Joined date, Complaint count |
+| Admin — Students | Name, roll number (email shown as `—`: `profiles` has no email column) | Active status | Joined date, Complaint count |
 | Reports | *(uses the All-complaints filter set)* | Same as above | Same as above |
 
 - Search is debounced (300 ms), filter changes push to the URL query string (shareable/back-button friendly).
