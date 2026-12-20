@@ -1,6 +1,6 @@
 /**
  * CampusCare domain constants — the single source of truth for enums,
- * the PRD §13 transition matrix, and the Design.md §3.2/§3.3 badge colors.
+ * the PRD §13 status set, and the Design.md §3.2/§3.3 badge colors.
  *
  * Values mirror the database enums in supabase/migrations/00002_schema.sql.
  * Colors are Tailwind class names built from the tokens in app/globals.css;
@@ -28,19 +28,18 @@ export const COMPLAINT_PRIORITIES = [
 export type ComplaintPriority = (typeof COMPLAINT_PRIORITIES)[number]
 
 /**
- * PRD §13 — the moves an administrator may offer in the UI. The student's
- * Resolved/Rejected → Reopened move is deliberately absent: it belongs to the
- * complaint owner only. The database trigger re-checks every transition, so
- * this map only controls which options are rendered — it is not a security
- * boundary.
+ * Admin status control — an administrator may move a case directly to ANY
+ * status. Database triggers still enforce the role boundary: students keep
+ * only the Resolved/Rejected → Reopened move (with a reason). This map only
+ * controls which options are rendered — it is not a security boundary.
  */
 export const ADMIN_TRANSITIONS: Record<ComplaintStatus, readonly ComplaintStatus[]> = {
-  Submitted: ["Under Review", "Rejected"],
-  "Under Review": ["In Progress", "Rejected"],
-  "In Progress": ["Resolved", "Rejected"],
-  Reopened: ["Under Review", "Rejected"],
-  Resolved: [],
-  Rejected: [],
+  Submitted: COMPLAINT_STATUSES,
+  "Under Review": COMPLAINT_STATUSES,
+  "In Progress": COMPLAINT_STATUSES,
+  Reopened: COMPLAINT_STATUSES,
+  Resolved: COMPLAINT_STATUSES,
+  Rejected: COMPLAINT_STATUSES,
 }
 
 export function nextAdminStatuses(status: ComplaintStatus): readonly ComplaintStatus[] {

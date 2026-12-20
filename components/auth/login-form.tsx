@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 /**
- * Design.md Â§26.1 â€” student login: email + password and one primary action.
+ * Design.md §26.1 — student login: email + password and one primary action.
  * Client Zod validation runs on blur;
  * the Server Action re-parses the same schema and performs the real login.
  */
@@ -111,7 +111,7 @@ export function LoginForm() {
           disabled={isPending}
           aria-busy={isPending}
         >
-          {isPending ? "Signing inâ€¦" : "Sign in"}
+          {isPending ? "Signing in…" : "Sign in"}
         </Button>
 
       </form>

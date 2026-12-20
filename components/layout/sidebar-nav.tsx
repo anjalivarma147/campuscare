@@ -35,7 +35,7 @@ export function SidebarNav({
   return (
     <div className={cn("flex h-full flex-col bg-surface", className)}>
       <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
-        <Brand />
+        <Brand compact />
       </div>
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">

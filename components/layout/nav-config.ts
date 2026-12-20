@@ -1,11 +1,14 @@
 "use client"
 
 import {
+  BarChart3,
   Bell,
   FilePlus2,
   FolderOpen,
   LayoutDashboard,
   Settings,
+  Tags,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -31,6 +34,9 @@ export const STUDENT_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Complaints", href: "/admin/complaints", icon: FolderOpen },
+  { label: "Students", href: "/admin/students", icon: Users },
+  { label: "Categories", href: "/admin/categories", icon: Tags },
+  { label: "Reports", href: "/admin/reports", icon: BarChart3 },
   { label: "Notifications", href: "/admin/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ]

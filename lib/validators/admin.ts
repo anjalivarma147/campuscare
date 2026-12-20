@@ -10,7 +10,7 @@ import { COMPLAINT_STATUSES } from "@/lib/constants"
 export const statusUpdateSchema = z.object({
   complaintId: z.uuid(),
   status: z.enum(COMPLAINT_STATUSES),
-  note: z.string().trim().max(500, "Keep the note under 500 characters."),
+  note: z.string().trim().max(500, "Keep the details under 500 characters."),
 })
 
 export const responseSchema = z.object({

@@ -27,7 +27,7 @@ import {
 import { cn } from "cn"
 
 /**
- * Design.md Â§10 â€” one 640 px column: Title â†’ Category â†’ Priority â†’
+ * Design.md §10 — one 640 px column: Title → Category → Priority →
  * Description â†’ Attachments â†’ sticky Submit/Cancel. One Zod schema drives the
  * client and the Server Action.
  */
@@ -77,7 +77,7 @@ export function ComplaintForm({
     // Sonner is client-only: importing it statically makes Next.js evaluate
     // Date.now() while prerendering the page shell.
     void import("sonner").then(({ toast }) => {
-      toast.success(`Complaint submitted Â· ${complaintNo}`, {
+      toast.success(`Complaint submitted · ${complaintNo}`, {
         duration: 4000,
         action: {
           label: "Copy ID",
@@ -120,7 +120,7 @@ export function ComplaintForm({
           <FieldError id="title-error">{errors.title.message}</FieldError>
         ) : (
           <p id="title-help" className="text-meta text-ink-500">
-            5â€“120 characters.
+            5–120 characters.
           </p>
         )}
       </div>
@@ -222,7 +222,7 @@ export function ComplaintForm({
 
       <div className="sticky bottom-0 flex gap-2 border-t border-line bg-surface py-4">
         <Button type="submit" disabled={isPending || uploading} aria-busy={isPending}>
-          {isPending ? "Submittingâ€¦" : "Submit complaint"}
+          {isPending ? "Submitting…" : "Submit complaint"}
         </Button>
         <Button
           variant="outline"

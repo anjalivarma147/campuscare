@@ -56,7 +56,7 @@ exist anywhere in the system (`PRD.md` §5).
 
 | Area | Requirements |
 |---|---|
-| Accounts | Visitor can register a student account (name, email, roll number, password) and log in/out with a persistent session (FR-01, FR-02). Registration always creates `role='student'` via a database trigger; only a one-time SQL step can promote an admin (FR-18). |
+| Accounts | Visitor can register a student account (name, email, password; roll number added later in Settings) and log in/out with a persistent session (FR-01, FR-02). Registration always creates `role='student'` via a database trigger; only a one-time SQL step can promote an admin (FR-18). |
 | Complaint submission | Title, description, category, priority and up to 3 attachments (jpg/png/pdf, ≤5 MB each); a unique `CC-YYYY-NNNNNN` ID is assigned at creation (FR-03, FR-04). |
 | Tracking | Students see their own complaint history with search and filters (FR-05), a detail page with a status timeline and admin responses (FR-06). |
 | Lifecycle | Status moves only through the allowed transitions; every change is appended to an audit history with actor, timestamp and note (FR-11, FR-17). A student may reopen a Resolved/Rejected complaint with a mandatory reason (FR-08). |

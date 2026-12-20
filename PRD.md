@@ -43,7 +43,7 @@ The result: students stop reporting problems, and the administration loses visib
 A single web application where:
 
 1. A student registers, submits a complaint (category, priority, description, attachments) and instantly receives a **unique complaint ID**.
-2. The complaint moves through a **strict, auditable status lifecycle** (Submitted → Under Review → In Progress → Resolved/Rejected → possible Reopen).
+2. The complaint has an **auditable status lifecycle** (Submitted → Under Review → In Progress → Resolved/Rejected → possible Reopen); administrators may move directly between any states and every move is recorded.
 3. The student sees a **timeline of every status change**, admin responses and in-app notifications.
 4. After resolution the student submits **one-time feedback**; unresolved complaints can be **reopened with a reason**.
 5. An admin works from a dashboard: search/filter all complaints, update status, respond, manage students and categories, view analytics and export CSV reports.
@@ -104,7 +104,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-01 | A visitor can register a **student** account (name, email, roll number, password) | Must |
+| FR-01 | A visitor can register a **student** account (name, email, password); roll number is added later in Settings | Must |
 | FR-02 | A registered user can log in / log out; session persists across visits | Must |
 | FR-03 | A student can submit a complaint: title, description, category, priority, up to 3 attachments | Must |
 | FR-04 | The system assigns a unique complaint ID (`CC-2026-004281`) at creation | Must |
@@ -114,7 +114,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 | FR-08 | A student can reopen a **Resolved** or **Rejected** complaint with a mandatory reason | Must |
 | FR-09 | A student can submit feedback (1–5 rating + optional comment) exactly once, only after resolution | Must |
 | FR-10 | An admin can view all complaints across all students with search and filters | Must |
-| FR-11 | An admin can update complaint status through the allowed transitions only | Must |
+| FR-11 | An admin can move a complaint directly to any of the six statuses | Must |
 | FR-12 | An admin can add a written response to any complaint | Must |
 | FR-13 | An admin can view and manage student accounts (view, deactivate/reactivate) | Must |
 | FR-14 | An admin can manage complaint categories (create, rename, deactivate) | Must |
@@ -172,7 +172,7 @@ No other roles exist. Teachers, department staff, faculty and moderators are exp
 | Secure login | Same login page; role determined by `profiles.role` in the database, never by the client |
 | Administrative dashboard | Stat strip (total, open, resolved this week, avg resolution time) + status distribution + volume trend charts |
 | All complaints | Paginated table of every complaint with search (ID, title, student name) and status/category/priority/student filters |
-| Complaint detail | Complete complaint, attachments, timeline, student info; controls: status dropdown (allowed transitions only) + response composer |
+| Complaint detail | Complete complaint, attachments, timeline, student info; controls: status dropdown (all six statuses) + response composer |
 | Student management | Table of students: name, email, roll no, complaint counts, joined date; actions: view profile, deactivate/reactivate |
 | Category management | CRUD list: create, rename, deactivate (never hard-delete — historical complaints keep their FK) |
 | Analytics & reports | Recharts: status distribution (donut), 30-day volume trend (line), category breakdown (bar), priority mix, avg resolution time; **Export CSV** button honouring current filters |
@@ -258,18 +258,15 @@ Failure → files already uploaded are cleaned up → typed error shown in form
 | From | To | Allowed actor |
 |---|---|---|
 | *(new)* | Submitted | Student (insert) |
-| Submitted | Under Review, Rejected | Admin |
-| Reopened | Under Review, Rejected | Admin |
-| Under Review | In Progress, Rejected | Admin |
-| In Progress | Resolved, Rejected | Admin |
-| Resolved | Reopened | Student (with reason, ≥10 chars) |
-| Rejected | Reopened | Student (with reason, ≥10 chars) |
+| Any status | Any status (including Reopened) | Admin |
+| Resolved, Rejected | Reopened | Student (owner only, with reason ≥10 chars) |
 
 **Rules:**
-- Any other transition is rejected by a database trigger (error even if called directly via API).
-- `resolved_at` is set automatically when status becomes `Resolved`.
+- Admins may jump directly between any statuses; no step-by-step ladder is enforced.
+- Students cannot change status at all except the single owner-only Reopen move, which still requires a reason of 10–500 characters.
+- The database trigger enforces these role rules even if the API is called directly.
+- `resolved_at` is set automatically when status becomes `Resolved`, and cleared when leaving it.
 - Every transition appends a row to `complaint_history` (actor, from, to, note, timestamp).
-- Students cannot change status at all except the single Reopen move.
 
 ---
 
@@ -311,12 +308,14 @@ Priority is set by the student at submission. **Admins may escalate priority in 
 | Status changed | Student | `status_changed` |
 | Admin adds response | Student | `admin_response` |
 | Complaint resolved | Student | `feedback_request` |
-| Student reopens | Admin | `reopen` |
-| Complaint submitted | Admin | `new_complaint` |
+| Complaint submitted (High/Critical flagged in body) | All active admins | `new_complaint` |
+| Complaint reopened (by student or admin) | All active admins | `reopen` |
+| Complaint resolved or rejected | All active admins | `complaint_closed` |
+| Student submits feedback/response on a Resolved/Rejected complaint | All active admins | `feedback_received` |
 
-- Displayed as: top-bar bell with unread count (live via Supabase Realtime) + full `/notifications` page.
+- Displayed as: top-bar bell with unread count (live via Supabase Realtime) + full `/notifications` page (`/admin/notifications` for admins). Notification items link straight to the case file.
 - Notifications are created by the same Server Action / trigger that performs the change — never by the client.
-- Students can mark individual notifications read, or all at once.
+- Users can mark individual notifications read, or all at once.
 
 ---
 

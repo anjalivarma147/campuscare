@@ -3,7 +3,7 @@ import { CircleAlert } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-/** Design.md Â§21 â€” identical shape for unknown URLs and unavailable rows. */
+/** Design.md §21 — identical shape for unknown URLs and unavailable rows. */
 export default function NotFound() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">

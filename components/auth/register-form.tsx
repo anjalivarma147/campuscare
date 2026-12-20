@@ -20,9 +20,8 @@ import { Label } from "@/components/ui/label"
 const PASSWORD_RULES = "At least 8 characters, with one letter and one number."
 
 /**
- * Design.md §26.1 — register: full name, email, optional roll number,
- * password + confirm. The role is never a field: the database trigger always
- * creates `student` (PRD §20).
+ * Design.md §26.1 — register: full name, email, password + confirm. The role
+ * is never a field: the database trigger always creates `student` (PRD §20).
  */
 export function RegisterForm() {
   const [state, action, isPending] = useActionState(
@@ -42,7 +41,6 @@ export function RegisterForm() {
     const formData = new FormData()
     formData.set("fullName", values.fullName)
     formData.set("email", values.email)
-    formData.set("rollNo", values.rollNo)
     formData.set("password", values.password)
     formData.set("confirmPassword", values.confirmPassword)
     startTransition(() => action(formData))
@@ -94,20 +92,6 @@ export function RegisterForm() {
             {...register("email")}
           />
           <FieldError id="email-error">{serverError("email")}</FieldError>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rollNo">Roll number (optional)</Label>
-          <Input
-            id="rollNo"
-            type="text"
-            autoComplete="off"
-            className="h-11"
-            aria-invalid={serverError("rollNo") ? true : undefined}
-            aria-describedby={serverError("rollNo") ? "rollNo-error" : undefined}
-            {...register("rollNo")}
-          />
-          <FieldError id="rollNo-error">{serverError("rollNo")}</FieldError>
         </div>
 
         <div className="flex flex-col gap-1.5">

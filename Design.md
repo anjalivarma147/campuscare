@@ -18,7 +18,7 @@
 | **Name** | CampusCare |
 | **Tagline** | "Every complaint, accounted for." |
 | **Personality** | Institutional but not bureaucratic · calm under pressure · transparent · accountable |
-| **Logo (v1, text-only)** | Wordmark "CampusCare" in Geist 600, `-0.02em` tracking, preceded by a 20 px mark: a rounded-square badge in brand teal containing a white check-in-shield glyph (Lucide `ShieldCheck`). No tagline in the header lockup. |
+| **Logo** | Wordmark "CampusCare" in Geist 600, `-0.02em` tracking, preceded by a 42 px teal badge (32 px wordmark) containing a white check-in-shield glyph (Lucide `ShieldCheck`). In the 216–240 px app sidebar a compact 28 px badge + 16 px wordmark is used so the lockup fits. No tagline in the header lockup. |
 | **Voice** | Sentence case everywhere. Plain verbs. Buttons say exactly what happens: "Submit complaint", "Mark as resolved", "Export CSV". Errors state what happened and the next step — never apologize, never blame. |
 | **Sound of the product** | A well-run registrar's office: quiet, precise, everything on record. |
 
@@ -502,7 +502,7 @@ Hero headline `display` 56 px, left-aligned, max 14 words; the live timeline pan
 
 **Login (`/login`)** — centered 400 px column on `--canvas`: mark, `h1` "Welcome back", email + password, **Sign in** primary (full width), "Forgot password?" link, divider "New here?", **Create an account** secondary. Role hint line in `meta`: "Admins use this same page." Error banner above fields. No role selector.
 
-**Register (`/register`)** — same shell, 440 px: full name, email, roll number (optional), password (+ strength rule list in `meta`), confirm password, **Create account**, link back to sign in. Terms line: "Complaints are visible only to you and college administrators."
+**Register (`/register`)** — same shell, 440 px: full name, email, password (+ strength rule list in `meta`), confirm password, **Create account**, link back to sign in. No roll number at signup — it is added in Settings. Terms line: "Complaints are visible only to you and college administrators."
 
 ### 26.2 Student pages
 

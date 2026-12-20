@@ -467,6 +467,35 @@ All Wave 6 tasks are complete and verified on the dev project. The admin account
 
 ---
 
+## Wave 7 — owner-requested refinements (21 Dec 2026)
+
+### 7.1 Brand and auth form refinements
+- [x] **Task complete** — `tsc --noEmit` and `next build` pass.
+- **Description:** Enlarged the brand lockup (42 px badge + 32 px wordmark) with a compact 28 px/16 px variant in the app sidebar so it fits 216–240 px; removed the roll number field from registration (it remains editable in Settings); removed mojibake characters from user-facing strings and comments.
+- **AC:** ☑ Brand fits the sidebar without clipping ☑ Register shows only name/email/password/confirm ☑ No mojibake sequences remain ☑ Build passes
+
+### 7.2 Admin status control
+- [x] **Task complete** — `tsc --noEmit` and `next build` pass.
+- **Description:** The status control now appears in both Overview and Timeline tabs with unique field IDs, offers all six statuses from any current status, and includes a "Work details / assignment" note field. Database validator updated so admins may jump directly between any statuses; students keep only the owner-only Reopen move with a reason.
+- **AC:** ☑ All six statuses selectable directly ☑ Student Reopen boundary unchanged ☑ Details recorded in history ☑ Build passes
+
+### 7.3 Admin notification coverage
+- [x] **Task complete** — migrations 00015–00018 applied on the dev project; `supabase migration list` confirms all versions.
+- **Description:** Admins now receive `feedback_received` (student response on a Resolved/Rejected case, with a comment excerpt), `complaint_closed` on Resolved/Rejected, a High/Critical flag on `new_complaint`, and a corrected Reopen message. Admin status dropdown no longer enforces the step ladder.
+- **AC:** ☑ Dev migrations 00015–00018 present ☑ Notifications created by triggers, never by the client ☑ `db advisors` has 0 DB findings (one pre-existing Auth warning)
+
+### 7.4 Remaining admin surface
+- [x] **Task complete** — 21 routes build successfully; all three pages are linked in the admin sidebar.
+- **Description:** Added `/admin/students` (search/filter, pagination, complaint counts, deactivate/reactivate, read-only profile), `/admin/categories` (create/rename/deactivate, complaint counts), and `/admin/reports` (five CSS chart panels with period captions) plus a client-side CSV export that spans all filtered rows with the documented eight columns. No new dependencies or migrations.
+- **Note:** `profiles` has no email column and the RLS client cannot read `auth.users`, so the student table shows an em dash for email with an explanatory note. Real email display would need a schema/secret-key decision.
+- **AC:** ☑ Pages linked in the admin sidebar ☑ CSV row count equals filtered table count ☑ Build passes after integration
+
+### 7.5 Delivery
+- [ ] **Pending** — commit and push all changes; apply migrations 00015–00018 to Production once its database connection is available (the project was hibernated at audit time).
+- **AC:** ☐ Clean working tree on `main`, pushed to `origin/main` ☐ Production migration list shows 00018 ☐ Production smoke passes
+
+---
+
 ## Wave dependency map
 
 ```mermaid

@@ -76,6 +76,20 @@ export default async function AdminComplaintDetailPage({
       </section>
 
       <section className={PANEL}>
+        <h2 className="text-h3 text-ink-900">Update status</h2>
+        <p className="mt-1 text-meta text-ink-500">
+          The student is notified automatically when the status changes.
+        </p>
+        <div className="mt-4">
+          <StatusControl
+            complaintId={complaint.id}
+            allowedNext={allowedNext}
+            idPrefix="overview-status"
+          />
+        </div>
+      </section>
+
+      <section className={PANEL}>
         <h2 className="text-h3 text-ink-900">Supporting documents</h2>
         {attachments.length === 0 ? (
           <p className="mt-2 text-body text-ink-500">No files were attached.</p>
@@ -152,7 +166,11 @@ export default async function AdminComplaintDetailPage({
           The student is notified automatically when the status changes.
         </p>
         <div className="mt-4">
-          <StatusControl complaintId={complaint.id} allowedNext={allowedNext} />
+          <StatusControl
+            complaintId={complaint.id}
+            allowedNext={allowedNext}
+            idPrefix="timeline-status"
+          />
         </div>
       </section>
     </div>

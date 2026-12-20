@@ -269,7 +269,7 @@ Every guarded page calls it at the top; every Server Action calls it first. Layo
 | View all complaints | ❌ | ✅ |
 | Create complaint | ✅ | ✅ *(same table; admin-created complaints are out of scope for UI but permitted by policy)* |
 | Edit/delete a complaint | ❌ | ❌ (v1 — audit integrity, A4) |
-| Change status | Only `Resolved/Rejected → Reopened` | All transitions in the PRD §13 table |
+| Change status | Only `Resolved/Rejected → Reopened` (owner + reason) | Any status → any status, including Reopened |
 | Add response | ❌ | ✅ |
 | View other students' data | ❌ | ✅ |
 | Manage students (deactivate) | ❌ | ✅ |
