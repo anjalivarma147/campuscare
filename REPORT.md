@@ -645,18 +645,20 @@ SSO, PDF reports (CSV only) and Edge Functions.
 
 ### (e) Two-to-three minute demo script (run against the production app)
 
-1. **Register:** open the landing page → **Register as a student** → fill name, email, roll
-   number, password → create account → sign in (confirm the email first if confirmation is
-   enabled). Land on `/dashboard`.
+1. **Register:** open the landing page → **Register as a student** → fill name, email and
+   password → create account → sign in (confirm the email first if confirmation is enabled).
+   Land on `/dashboard`. Roll number can be added later in Settings.
 2. **Submit a complaint:** **Submit complaint** → title, description, category (e.g. Hostel),
    priority (e.g. High) and one photo attachment → submit. Point out the toast with the copyable
    `CC-…` ID, the `Submitted` status and the first timeline entry.
 3. **Admin signs in:** sign out, sign in with the admin account (created by the documented
    one-time SQL promotion) → land on `/admin` → show the stat strip and the complaint appearing
    in "Needs attention".
-4. **Triage:** open the complaint → view the attachment through its signed URL → change status
-   **Submitted → Under Review → In Progress** (each with confirm) → add a written response such
-   as the scheduled fix. Show the timeline growing and mention the student's notifications.
+4. **Triage:** open the complaint → view the attachment through its signed URL → use **Move to**
+   in the Overview (or Timeline) tab. Admins may jump directly to **any** status — show
+   **Submitted → In Progress** in one step and fill **Work details / assignment** ("assigned to
+   the hostel team"). Add a written response. Show the timeline growing and the student's
+   notifications.
 5. **Resolve:** status **In Progress → Resolved** (history row written, `resolved_at` set).
 6. **Student reopens:** back on the student account, open the complaint → read the response and
    timeline → **Reopen** with a reason of at least 10 characters → status becomes `Reopened` and
